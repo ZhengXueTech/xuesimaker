@@ -30,6 +30,10 @@ header{display:flex;align-items:center;gap:12px;padding-block:10px;flex-wrap:wra
 h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.02em;text-wrap:balance}
 h1 small{font-family:var(--f-num);font-weight:400;color:var(--mute);font-size:12px;margin-left:6px}
 .sp{flex:1}
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.seg .btn{border:0;border-radius:999px;padding:5px 16px;font-weight:600}
+.seg .btn:not(.on){background:transparent;color:var(--mute)}
+.seg .btn:not(.on):hover{color:var(--fg)}
 .btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{border-color:var(--accent)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
@@ -72,6 +76,10 @@ input[type=number]{width:70px;font-family:var(--f-num)}
 input[type=range]{width:100%;accent-color:var(--accent)}
 .note{font-size:12px;color:var(--mute);margin:6px 0 0}
 #mres{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.file input[type=checkbox]{margin:0;accent-color:var(--accent);flex:none}
+.file button{font-size:12px}
+.file .pl{margin-left:6px;color:var(--mute);font-size:11px}
+#dlRow .btn{padding:4px 10px;font-size:13px}
 .layers{display:flex;flex-direction:column}
 .layer{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .layer:first-child{border-top:0}
@@ -97,6 +105,7 @@ h3.sub{font-size:12px;color:var(--mute);margin:12px 0 2px;font-weight:700}
 
 <header>
   <h1>Maker 檔案檢視器<small>STL・3MF・SVG・DXF｜單位 mm</small></h1>
+  <div class="seg" id="modeSeg" role="group" aria-label="模式"><button class="btn" data-mode="print" aria-pressed="true">3D 列印</button><button class="btn" data-mode="laser" aria-pressed="false">雷切</button></div>
   <div class="sp"></div>
   <button class="btn pri" id="openBtn">開啟檔案</button>
   <input type="file" id="fileIn" accept=".stl,.3mf,.svg,.dxf,.zip" multiple hidden>
@@ -115,8 +124,17 @@ h3.sub{font-size:12px;color:var(--mute);margin:12px 0 2px;font-weight:700}
     <section>
       <h2>檔案</h2>
       <div class="files" id="files"></div>
-      <p class="note">3D 列印開 .stl、.3mf；雷切開 .svg、.dxf；也能直接開裝這些檔的 .zip。3MF 裡每個物件會分開列出，照切片軟體的擺放顯示。檔案只在這台電腦的瀏覽器裡讀，不會上傳。</p>
-      <div class="row" style="margin-top:6px;gap:6px 14px"><span class="note" style="margin:0">看範例：</span><button class="linkbtn" id="sSample">3D 列印（手機支架）</button><button class="linkbtn" id="lSample">雷切（手機支架）</button></div>
+      <p class="note" data-for="print">開 .stl、.3mf，或裝這些檔的 .zip。3MF 裡每個物件會分開列出，照切片軟體的擺放顯示。打勾＝要印；好幾件合在一起的 STL 可以按「拆開」。</p>
+      <p class="note" data-for="laser" hidden>開 .svg、.dxf，或裝這些檔的 .zip。紅線切割、藍線雕刻會自動分圖層；尺寸不對可以在「尺寸與比例」調整，再匯出 mm 檔上機。</p>
+      <p class="note">開別種檔會自動切換模式。檔案只在這台電腦的瀏覽器裡讀，不會上傳。</p>
+      <div class="row" style="margin-top:6px;gap:6px 14px"><span class="note" style="margin:0">看範例：</span><button class="linkbtn" id="sSample" data-for="print">手機支架（3D 列印）</button><button class="linkbtn" id="lSample" data-for="laser" hidden>手機支架（雷切）</button></div>
+    </section>
+    <section id="plateSec" hidden>
+      <h2>排盤與下載（3D 列印）</h2>
+      <div class="row"><button class="btn pri" id="arrBtn">自動排盤</button><span class="note" id="arrNote" style="margin:0"></span></div>
+      <div class="row" style="margin-top:8px" id="dlRow"></div>
+      <dl class="kv" style="margin-top:8px"><dt>打勾的合計重量</dt><dd><span class="big" id="wtAll">—</span><span class="unit">g</span></dd></dl>
+      <p class="note">只排、只下載、只算有打勾的 3D 模型；平台大小在下面「顯示」選。3MF 每件分開，Bambu Studio／Orca 打開就能切片；STL 會合成一個檔。</p>
     </section>
     <section id="laserSec" hidden>
       <h2>雷切設定</h2>
@@ -168,9 +186,9 @@ h3.sub{font-size:12px;color:var(--mute);margin:12px 0 2px;font-weight:700}
     <section>
       <h2>顯示</h2>
       <label class="chk">顯示稜線<input type="checkbox" id="edges" checked></label>
-      <label class="chk">顯示列印平台<input type="checkbox" id="bedOn" checked></label>
+      <label class="chk">顯示平台<input type="checkbox" id="bedOn" checked></label>
       <label class="chk">平台大小
-        <select id="bedSize"><optgroup label="3D 列印機"><option value="180">180 × 180（A1 mini）</option><option value="220" selected>220 × 220</option><option value="256">256 × 256（A1／P1S）</option><option value="300">300 × 300</option></optgroup><optgroup label="雷切機"><option value="300x200">300 × 200</option><option value="400x300">400 × 300</option><option value="500x300">500 × 300</option><option value="600x400">600 × 400</option><option value="900x600">900 × 600</option><option value="1300x900">1300 × 900</option></optgroup></select>
+        <select id="bedSize"></select>
       </label>
       <label class="chk" style="display:block">剖面高度：<span id="cutTxt">不切</span>
         <input type="range" id="cut" min="0" max="100" value="100" aria-label="剖面高度">
@@ -234,10 +252,10 @@ function updateDimTags() {
   const box = document.getElementById('dimTags'); if (!box) return;
   scene.updateMatrixWorld(); camera.updateMatrixWorld();   // 用這一幀的相機位置算，不然標籤會落後一步
   const want = [];
-  if ($('lDim') && $('lDim').checked) for (const m of models) if (m.kind === 'laser' && m.visible && m.dimTags) for (const d of m.dimTags) want.push(d.p.clone().applyMatrix4(m.g.matrixWorld));
+  if ($('lDim') && $('lDim').checked) for (const m of models) if (m.kind === 'laser' && shown(m) && m.dimTags) for (const d of m.dimTags) want.push(d.p.clone().applyMatrix4(m.g.matrixWorld));
   while (box.children.length < want.length) { const e = document.createElement('div'); e.className = 'dimTag'; box.appendChild(e); }
   let i = 0;
-  for (const m of models) if (m.kind === 'laser' && m.visible && m.dimTags && $('lDim').checked) for (const d of m.dimTags) {
+  for (const m of models) if (m.kind === 'laser' && shown(m) && m.dimTags && $('lDim').checked) for (const d of m.dimTags) {
     const e = box.children[i], w = want[i++].project(camera);
     e.hidden = w.z > 1; e.textContent = d.t;
     e.style.left = ((w.x + 1) / 2 * stage.clientWidth) + 'px'; e.style.top = ((1 - w.y) / 2 * stage.clientHeight) + 'px';
@@ -424,7 +442,7 @@ async function parse3MF(buf) {
 // ---------- 模型 ----------
 const models = []; let selId = null, nextId = 1;
 const matCut = new THREE.MeshBasicMaterial({ color: 0xd63a3a, side: THREE.BackSide, clippingPlanes: [cutPlane], polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
-function addModel(name, pos) {
+function addModel(name, pos, opt = {}) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.computeVertexNormals(); geo.computeBoundingBox();
   const color = COLORS[(nextId - 1) % COLORS.length];
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.02, side: THREE.FrontSide, clippingPlanes: [cutPlane] });
@@ -433,8 +451,9 @@ function addModel(name, pos) {
   let edges = null;
   try { edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), new THREE.LineBasicMaterial({ color: 0x0b1015, transparent: true, opacity: 0.35, clippingPlanes: [cutPlane] })); edges.visible = $('edges').checked; g.add(edges); } catch {}
   world.add(g);
-  const m = { id: nextId++, name, pos, geo, g, mesh, edges, color, visible: true, stats: computeStats(pos) };
-  models.push(m); selId = m.id; layout(); renderFiles(); renderInfo(); fitView();
+  const m = { id: nextId++, name, pos, geo, g, mesh, edges, color, visible: true, stats: computeStats(pos), tx: opt.tx || 0, ty: opt.ty || 0, plate: opt.plate || 0 };
+  models.push(m); selId = m.id;
+  if (!opt.quiet) { if (arranged) arrange(); else refreshAll(); }
   return m;
 }
 function computeStats(p) {
@@ -454,17 +473,62 @@ function computeStats(p) {
     for (const [u, v] of [[a, b], [b, c], [c, a]]) { const k = u < v ? u * 4194304 + v : v * 4194304 + u; E.set(k, (E.get(k) || 0) + 1); }
   }
   let open = 0, nonman = 0; for (const c of E.values()) { if (c === 1) open++; else if (c > 2) nonman++; }
-  return { tris: n, vol: Math.abs(vol), area, open, nonman, flipped: vol < 0 };
+  // 幾塊分開的實體（拆開用）
+  const par = new Int32Array(vid.size).map((_, i) => i), fd = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  const triV = new Int32Array(n * 3);
+  for (let t = 0; t < n; t++) { const a = id(t * 9), b = id(t * 9 + 3), c = id(t * 9 + 6); triV[t * 3] = a; triV[t * 3 + 1] = b; triV[t * 3 + 2] = c; par[fd(b)] = fd(a); par[fd(c)] = fd(a); }
+  const roots = new Map(), triComp = new Int32Array(n);
+  for (let t = 0; t < n; t++) { const r = fd(triV[t * 3]); if (!roots.has(r)) roots.set(r, roots.size); triComp[t] = roots.get(r); }
+  return { tris: n, vol: Math.abs(vol), area, open, nonman, flipped: vol < 0, bodies: roots.size, triComp };
 }
+let arranged = false, plateCount = 1;
 function layout() {
-  // 整組放到平台中央、底面貼平台（Z=0）
-  const box = new THREE.Box3(); world.position.set(0, 0, 0);
-  for (const m of models) if (m.visible) box.union(m.bbox || m.geo.boundingBox);
-  if (box.isEmpty()) return;
-  const c = box.getCenter(new THREE.Vector3());
-  world.position.set(-c.x, -c.y, -box.min.z);
+  // 每件底面各自貼平台（Z=0）；沒排盤時整組放到平台中央，排過盤就照排好的位置
+  for (const m of models) {
+    const z = m.kind === 'laser' || m.geo.boundingBox.isEmpty() ? 0 : -m.geo.boundingBox.min.z;
+    m.g.position.set(m.tx || 0, m.ty || 0, z); m.g.visible = shown(m);
+  }
+  world.position.set(0, 0, 0);
+  if (arranged) { world.updateMatrixWorld(true); return; }
+  const box = new THREE.Box3();
+  for (const m of models) if (shown(m)) { const b = (m.bbox || m.geo.boundingBox).clone(); if (b.isEmpty()) continue; b.translate(m.g.position); box.union(b); }
+  if (!box.isEmpty()) { const c = box.getCenter(new THREE.Vector3()); world.position.set(-c.x, -c.y, 0); }
+  world.updateMatrixWorld(true);
 }
-function worldBox() { world.updateMatrixWorld(true); const b = new THREE.Box3(); for (const m of models) if (m.visible) { if (m.bbox) b.union(m.bbox.clone().applyMatrix4(world.matrixWorld)); else b.expandByObject(m.mesh); } return b; }
+function worldBox() { world.updateMatrixWorld(true); const b = new THREE.Box3(); for (const m of models) if (shown(m)) { if (m.bbox) b.union(m.bbox.clone().applyMatrix4(m.g.matrixWorld)); else b.expandByObject(m.mesh); } return b; }
+function refreshAll(fit = true) { layout(); buildBed(); renderFiles(); renderInfo(); if (fit) fitView(); else { updateCutRange(); requestDraw(); } }
+const is3D = (m) => m.kind !== 'laser';
+// ---------- 模式：3D 列印｜雷切 ----------
+let mode = 'print';
+const inMode = (m) => (m.kind === 'laser') === (mode === 'laser');
+const shown = (m) => m.visible && inMode(m);
+const BEDS = {
+  print: [['180', '180 × 180（A1 mini）'], ['220', '220 × 220'], ['256', '256 × 256（A1／P1S）'], ['300', '300 × 300']],
+  laser: [['300x200', '300 × 200'], ['400x300', '400 × 300'], ['500x300', '500 × 300'], ['600x400', '600 × 400'], ['900x600', '900 × 600'], ['1300x900', '1300 × 900']],
+};
+const beds = { print: '220', laser: '600x400' };
+try {
+  const saved = JSON.parse(localStorage.getItem('stlv-beds') || 'null');
+  if (saved) Object.assign(beds, saved);
+  else { const o = JSON.parse(localStorage.getItem('stlv') || '{}'); if (o.bed && !String(o.bed).includes('x')) beds.print = String(o.bed); const lb = localStorage.getItem('stlv-lbed'); if (lb) beds.laser = lb; }
+} catch {}
+function setMode(md, opt = {}) {
+  mode = md === 'laser' ? 'laser' : 'print';
+  document.querySelectorAll('#modeSeg [data-mode]').forEach((b) => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  const sel = $('bedSize'), list = BEDS[mode];
+  sel.innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  sel.value = list.some(([v]) => v === beds[mode]) ? beds[mode] : list[mode === 'laser' ? 3 : 1][0];
+  document.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== mode; });
+  const cur = models.find((m) => m.id === selId);
+  if (!cur || !inMode(cur)) { const l = models.filter(inMode); selId = l.length ? l[l.length - 1].id : null; }
+  if (mode === 'laser') { orbit.theta = -Math.PI / 2; orbit.phi = 1.1; } else { orbit.theta = -Math.PI * 0.62; orbit.phi = 0.42; }
+  try { localStorage.setItem('stlv-mode', mode); } catch {}
+  try { history.replaceState(null, '', '#' + mode); } catch {}
+  clearMeasure();
+  if (!opt.quiet) refreshAll();
+}
+document.querySelectorAll('#modeSeg [data-mode]').forEach((b) => b.onclick = () => { if (b.dataset.mode !== mode) setMode(b.dataset.mode); });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if ((h === 'laser' || h === 'print') && h !== mode) setMode(h); });
 function fitView() {
   world.updateMatrixWorld(true);
   const b = worldBox(); if (b.isEmpty()) { requestDraw(); return; }
@@ -472,33 +536,168 @@ function fitView() {
   orbit.target.copy(s.center); orbit.dist = clampDist(s.radius / Math.sin(camera.fov * Math.PI / 360) * 1.15);
   updateCutRange(); requestDraw();
 }
-function removeModel(id) {
+function removeModel(id, quiet) {
   const i = models.findIndex((m) => m.id === id); if (i < 0) return;
   const m = models[i]; world.remove(m.g); if (m.kind === 'laser') disposeGroup(m.g); else m.geo.dispose(); models.splice(i, 1);
-  if (selId === id) selId = models.length ? models[models.length - 1].id : null;
-  clearMeasure(); layout(); renderFiles(); renderInfo(); fitView();
+  if (selId === id) { const l = models.filter(inMode); selId = l.length ? l[l.length - 1].id : null; }
+  if (!models.some(is3D)) { arranged = false; plateCount = 1; $('arrNote').textContent = ''; }
+  clearMeasure(); if (!quiet) refreshAll();
 }
+function setPos(m, pos) {
+  m.pos = pos; m.geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); m.geo.computeVertexNormals(); m.geo.computeBoundingBox(); m.geo.computeBoundingSphere();
+  if (m.edges) { m.g.remove(m.edges); m.edges.geometry.dispose(); try { m.edges = new THREE.LineSegments(new THREE.EdgesGeometry(m.geo, 25), m.edges.material); m.edges.visible = $('edges').checked; m.g.add(m.edges); } catch { m.edges = null; } }
+}
+function rotate90(m) {   // 繞自己中心轉 90°（平放方向不變）
+  const b = m.geo.boundingBox, cx = (b.min.x + b.max.x) / 2, cy = (b.min.y + b.max.y) / 2, p = m.pos.slice();
+  for (let i = 0; i < p.length; i += 3) { const x = p[i] - cx, y = p[i + 1] - cy; p[i] = cx - y; p[i + 1] = cy + x; }
+  setPos(m, p);
+}
+function splitModel(m) {   // 拆成一件一件；外框互相疊在一起的（例如撕除式支撐）留在同一件
+  const st = m.stats, nc = st.bodies, p = m.pos, bb = Array.from({ length: nc }, () => [1e9, 1e9, -1e9, -1e9]);
+  for (let t = 0; t < st.tris; t++) { const B = bb[st.triComp[t]]; for (let k = 0; k < 3; k++) { const x = p[t * 9 + k * 3], y = p[t * 9 + k * 3 + 1]; if (x < B[0]) B[0] = x; if (y < B[1]) B[1] = y; if (x > B[2]) B[2] = x; if (y > B[3]) B[3] = y; } }
+  const g = new Int32Array(nc).map((_, i) => i), fg = (x) => { while (g[x] !== x) x = g[x] = g[g[x]]; return x; }, pad = 0.8;
+  for (let a = 0; a < nc; a++) for (let b = a + 1; b < nc; b++) { const A = bb[a], B = bb[b]; if (A[0] - pad < B[2] && B[0] - pad < A[2] && A[1] - pad < B[3] && B[1] - pad < A[3]) g[fg(b)] = fg(a); }
+  const groups = new Map(); for (let t = 0; t < st.tris; t++) { const r = fg(st.triComp[t]); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(t); }
+  if (groups.size < 2) return 0;
+  let k = 0;
+  for (const tris of groups.values()) { const out = new Float32Array(tris.length * 9); tris.forEach((t, j) => out.set(p.subarray(t * 9, t * 9 + 9), j * 9)); addModel(`${m.name.replace(/\.(stl|3mf)$/i, '')}｜${++k}`, out, { quiet: true, tx: m.tx, ty: m.ty, plate: m.plate }); }
+  removeModel(m.id, true); return k;
+}
+// 自動排盤：一列一列往下排（必要時轉 90°），放不下就開下一盤；支援長方形平台
+function arrange() {
+  const [BW, BH] = parseBed($('bedSize').value), gap = 5, RW = BW - 2 * gap, RH = BH - 2 * gap;
+  const list = models.filter((m) => shown(m) && is3D(m));
+  if (!list.length) { $('arrNote').textContent = '沒有打勾的 3D 模型。'; return; }
+  const recs = list.map((m) => { const b = m.geo.boundingBox; return { m, w: b.max.x - b.min.x, h: b.max.y - b.min.y }; })
+    .sort((a, c) => Math.max(c.w, c.h) - Math.max(a.w, a.h) || c.w * c.h - a.w * a.h);
+  const plates = [{ x: 0, y: 0, rowH: 0 }], bad = [];
+  const tryPlace = (P, r) => {
+    for (const rot of (r.w >= r.h ? [false, true] : [true, false])) {
+      const ww = rot ? r.h : r.w, hh = rot ? r.w : r.h; if (ww > RW + 0.01 || hh > RH + 0.01) continue;
+      let x = P.x, y = P.y, rowH = P.rowH; if (x + ww > RW + 0.01) { x = 0; y += rowH + gap; rowH = 0; }
+      if (y + hh > RH + 0.01) continue;
+      return { x, y, rowH, ww, hh, rot };
+    }
+    return null;
+  };
+  for (const r of recs) {
+    let k = 0, sp = null;
+    for (; k < plates.length; k++) { sp = tryPlace(plates[k], r); if (sp) break; }
+    if (!sp) { plates.push({ x: 0, y: 0, rowH: 0 }); k = plates.length - 1; sp = tryPlace(plates[k], r); }
+    if (!sp) { bad.push(r.m.name); r.m.visible = false; r.m.g.visible = false; continue; }
+    if (sp.rot) rotate90(r.m);
+    const b = r.m.geo.boundingBox, P = plates[k];
+    r.m.plate = k; r.m.tx = k * (BW + 30) - BW / 2 + gap + sp.x - b.min.x; r.m.ty = BH / 2 - gap - sp.y - (b.max.y - b.min.y) - b.min.y;
+    P.x = sp.x + sp.ww + gap; P.y = sp.y; P.rowH = Math.max(sp.rowH, sp.hh);
+  }
+  arranged = true; plateCount = plates.length;
+  $('arrNote').textContent = `${BW} × ${BH} mm 平台：${plateCount} 盤` + (bad.length ? `；放不下（已取消打勾）：${bad.join('、')}` : '');
+  refreshAll();
+}
+function itemsOnPlate(k) {   // 輸出座標：平台左下角為原點，單位 mm
+  const [BW, BH] = parseBed($('bedSize').value), out = [];
+  world.updateMatrixWorld(true);
+  for (const m of models) {
+    if (!shown(m) || !is3D(m) || (arranged && m.plate !== k)) continue;
+    const dx = m.g.position.x + world.position.x - (arranged ? k * (BW + 30) : 0) + BW / 2, dy = m.g.position.y + world.position.y + BH / 2, dz = m.g.position.z, q = new Float32Array(m.pos.length);
+    for (let i = 0; i < q.length; i += 3) { q[i] = m.pos[i] + dx; q[i + 1] = m.pos[i + 1] + dy; q[i + 2] = m.pos[i + 2] + dz; }
+    out.push({ name: m.name.replace(/\.(stl|3mf)$/i, ''), pos: q });
+  }
+  return out;
+}
+function renderDl() {
+  const row = $('dlRow'); row.innerHTML = '';
+  const n = arranged ? plateCount : 1, any = models.some((m) => shown(m) && is3D(m)), [BW, BH] = parseBed($('bedSize').value);
+  for (let k = 0; k < n; k++) for (const [ext, f, mime] of [['3mf', make3MF, 'model/3mf'], ['stl', makeSTL, 'model/stl']]) {
+    const b = document.createElement('button'); b.className = 'btn'; b.disabled = !any;
+    b.textContent = `下載${n > 1 ? `第 ${k + 1} 盤 ` : ' '}${ext.toUpperCase()}`;
+    b.onclick = () => { const it = itemsOnPlate(k); if (!it.length) return; saveFile(`plate${n > 1 ? '_' + (k + 1) : ''}_${BW}x${BH}mm.${ext}`, f(it), mime); };
+    row.appendChild(b);
+  }
+}
+function updateTotal() {
+  let v = 0; for (const m of models) if (shown(m) && is3D(m)) v += m.stats.vol;
+  $('wtAll').textContent = models.some((m) => shown(m) && is3D(m)) ? fmt(v / 1000 * (+$('mat').value) * (+$('fac').value || 1), 2) : '—';
+}
+// ---------- 下載用：3MF／STL 產生 ----------
+const CRCT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRCT[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files, type) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint32(14, crc, true); h.setUint32(18, n, true); h.setUint32(22, n, true); h.setUint16(26, nm.length, true);
+    parts.push(new Uint8Array(h.buffer), nm, f.data);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x800, true); c.setUint32(16, crc, true); c.setUint32(20, n, true); c.setUint32(24, n, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nm); off += 30 + nm.length + n;
+  }
+  const cs = cen.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type });
+}
+const escX = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function make3MF(items) {
+  const objs = [], build = [];
+  items.forEach((it, i) => {
+    const id = i + 1, map = new Map(), V = [], Tr = [], p = it.pos;
+    for (let k = 0; k < p.length; k += 3) { const key = p[k].toFixed(4) + ' ' + p[k + 1].toFixed(4) + ' ' + p[k + 2].toFixed(4); let v = map.get(key); if (v === undefined) { v = V.length; map.set(key, v); const [x, y, z] = key.split(' '); V.push(`<vertex x="${x}" y="${y}" z="${z}"/>`); } Tr.push(v); }
+    const tri = []; for (let k = 0; k < Tr.length; k += 3) if (Tr[k] !== Tr[k + 1] && Tr[k + 1] !== Tr[k + 2] && Tr[k] !== Tr[k + 2]) tri.push(`<triangle v1="${Tr[k]}" v2="${Tr[k + 1]}" v3="${Tr[k + 2]}"/>`);
+    objs.push(`<object id="${id}" name="${escX(it.name)}" type="model"><mesh><vertices>${V.join('')}</vertices><triangles>${tri.join('')}</triangles></mesh></object>`); build.push(`<item objectid="${id}"/>`);
+  });
+  const enc = new TextEncoder();
+  const model = `<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="zh-TW" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>${objs.join('')}</resources><build>${build.join('')}</build></model>`;
+  const ct = '<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>';
+  const rels = '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>';
+  return zipStore([{ name: '[Content_Types].xml', data: enc.encode(ct) }, { name: '_rels/.rels', data: enc.encode(rels) }, { name: '3D/3dmodel.model', data: enc.encode(model) }], 'model/3mf');
+}
+function makeSTL(items) {
+  let n = 0; for (const it of items) n += it.pos.length / 9;
+  const buf = new ArrayBuffer(84 + n * 50), dv = new DataView(buf); dv.setUint32(80, n, true); let t = 0;
+  for (const it of items) { const p = it.pos; for (let i = 0; i < p.length; i += 9, t++) { const o = 84 + t * 50; const ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], wx = p[i + 6] - p[i], wy = p[i + 7] - p[i + 1], wz = p[i + 8] - p[i + 2]; let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const L = Math.hypot(nx, ny, nz) || 1; dv.setFloat32(o, nx / L, true); dv.setFloat32(o + 4, ny / L, true); dv.setFloat32(o + 8, nz / L, true); for (let k = 0; k < 9; k++) dv.setFloat32(o + 12 + k * 4, p[i + k], true); } }
+  return new Blob([buf], { type: 'model/stl' });
+}
+
 
 // ---------- 介面 ----------
 const fmt = (v, d = 1) => Number(v).toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d });
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 function renderFiles() {
   const box = $('files'); box.innerHTML = '';
-  if (!models.length) { box.innerHTML = '<div class="empty">還沒有開檔。按上面「開啟檔案」，或把檔案拖到左邊的視窗。</div>'; return; }
-  for (const m of models) {
-    const d = document.createElement('div'); d.className = 'file' + (m.id === selId ? ' sel' : '');
-    d.innerHTML = `<span class="sw" style="background:${hex(m.color)}"></span><span class="nm" title="${esc(m.name)}">${esc(m.name)}</span><button title="顯示／隱藏" aria-label="顯示或隱藏">${m.visible ? '隱藏' : '顯示'}</button><button title="關閉這個檔" aria-label="關閉">✕</button>`;
+  const mine = models.filter(inMode), other = models.length - mine.length;
+  $('plateSec').hidden = mode !== 'print' || !mine.length;
+  const otherNote = () => { if (other) { const n = document.createElement('div'); n.className = 'empty'; n.textContent = `「${mode === 'laser' ? '3D 列印' : '雷切'}」裡還有 ${other} 個檔，切換過去就看得到。`; box.appendChild(n); } };
+  if (!mine.length) {
+    box.innerHTML = mode === 'laser' ? '<div class="empty">還沒有開雷切檔。按上面「開啟檔案」選 SVG 或 DXF，或把檔案拖到左邊的視窗。</div>' : '<div class="empty">還沒有開 3D 列印檔。按上面「開啟檔案」選 STL 或 3MF，或把檔案拖到左邊的視窗。</div>';
+    otherNote(); renderDl(); updateTotal(); return;
+  }
+  for (const m of mine) {
+    const d = document.createElement('div'), td = is3D(m); d.className = 'file' + (m.id === selId ? ' sel' : '');
+    const pl = arranged && td && m.visible && plateCount > 1 ? `<span class="pl">第 ${m.plate + 1} 盤</span>` : '';
+    d.innerHTML = `<input type="checkbox" ${m.visible ? 'checked' : ''} title="${td ? '打勾＝要印（排盤、下載、合計重量）' : '打勾＝顯示'}" aria-label="${td ? '要印' : '顯示'}">`
+      + `<span class="sw" style="background:${hex(m.color)}"></span><span class="nm" title="${esc(m.name)}">${esc(m.name)}${pl}</span>`
+      + (td ? (m.stats.bodies > 1 ? '<button data-a="split" title="拆成一件一件">拆開</button>' : '') + '<button data-a="dup" title="再複製一個">複製</button><button data-a="rot" title="原地轉 90°">轉</button>' : '')
+      + '<button data-a="del" title="關閉這一件" aria-label="關閉">✕</button>';
     d.onclick = () => { selId = m.id; renderFiles(); renderInfo(); };
-    const [bv, bx] = d.querySelectorAll('button');
-    bv.onclick = (e) => { e.stopPropagation(); m.visible = !m.visible; m.g.visible = m.visible; layout(); renderFiles(); fitView(); };
-    bx.onclick = (e) => { e.stopPropagation(); removeModel(m.id); };
+    const cb = d.querySelector('input'); cb.onclick = (e) => e.stopPropagation();
+    cb.onchange = () => { m.visible = cb.checked; m.g.visible = m.visible; refreshAll(!arranged); };
+    d.querySelectorAll('button').forEach((b) => b.onclick = (e) => {
+      e.stopPropagation(); const a = b.dataset.a;
+      if (a === 'del') removeModel(m.id);
+      else if (a === 'dup') {
+        const w = m.geo.boundingBox.max.x - m.geo.boundingBox.min.x;
+        addModel(m.name.replace(/(（複製\d*）)?$/, '') + '（複製）', m.pos.slice(), { quiet: true, tx: (m.tx || 0) + w + 5, ty: m.ty, plate: m.plate });
+        if (arranged) arrange(); else refreshAll();
+      }
+      else if (a === 'rot') { rotate90(m); if (arranged) arrange(); else refreshAll(false); }
+      else if (a === 'split') { const k = splitModel(m); if (arranged) arrange(); else refreshAll(); if (!k) showError(m.name + '：分不開（零件互相疊在一起）'); }
+    });
     box.appendChild(d);
   }
+  otherNote(); renderDl(); updateTotal();
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function renderInfo() {
   const m = models.find((x) => x.id === selId), el = $('info');
-  const isL = !!(m && m.kind === 'laser'); $('laserSec').hidden = !isL; $('wtSec').hidden = isL;
+  const isL = !!(m && m.kind === 'laser'); $('laserSec').hidden = !isL; $('wtSec').hidden = mode === 'laser';
   if (isL) return renderLaserInfo(m);
   if (!m) { el.innerHTML = '<dt>—</dt><dd></dd>'; $('wt').textContent = '—'; $('infoTitle').textContent = '尺寸'; return; }
   $('infoTitle').textContent = '尺寸｜' + m.name;
@@ -521,29 +720,32 @@ function renderInfo() {
 function updateWeight() {
   const m = models.find((x) => x.id === selId); if (!m || !m.stats) { $('wt').textContent = '—'; return; }
   const w = m.stats.vol / 1000 * (+$('mat').value) * (+$('fac').value || 1);
-  $('wt').textContent = fmt(w, 2);
+  $('wt').textContent = fmt(w, 2); updateTotal();
   try { localStorage.setItem('stlv', JSON.stringify({ mat: $('mat').value, fac: $('fac').value, bed: $('bedSize').value })); } catch {}
 }
 $('mat').onchange = updateWeight; $('fac').oninput = updateWeight;
 $('edges').onchange = () => { for (const m of models) if (m.edges) m.edges.visible = $('edges').checked; requestDraw(); };
 $('bedOn').onchange = () => { bedG.visible = $('bedOn').checked; requestDraw(); };
-$('bedSize').onchange = () => { if ($('bedSize').value.includes('x')) { try { localStorage.setItem('stlv-lbed', $('bedSize').value); } catch {} } buildBed(); renderInfo(); requestDraw(); };
+$('bedSize').onchange = () => { beds[mode] = $('bedSize').value; try { localStorage.setItem('stlv-beds', JSON.stringify(beds)); } catch {} if (arranged) arrange(); else { buildBed(); renderInfo(); renderDl(); requestDraw(); } };
+$('arrBtn').onclick = () => arrange();
 function parseBed(v) { const a = String(v).split('x').map(Number); return [a[0] || 220, a[1] || a[0] || 220]; }
 try { const s = JSON.parse(localStorage.getItem('stlv') || '{}'); if (s.mat) $('mat').value = s.mat; if (s.fac) $('fac').value = s.fac; if (s.bed) $('bedSize').value = s.bed; if (!$('bedSize').value) $('bedSize').value = '220'; } catch {}
 
 // 平台
 function buildBed() {
   while (bedG.children.length) { const c = bedG.children.pop(); c.geometry.dispose(); }
-  const [BW, BH] = parseBed($('bedSize').value), hw = BW / 2, h = BH / 2, minor = [], major = [];
-  for (let x = -hw; x <= hw + 1e-6; x += 10) (Math.abs(Math.round(x)) % 50 === 0 ? major : minor).push(x, -h, 0, x, h, 0);
-  for (let y = -h; y <= h + 1e-6; y += 10) (Math.abs(Math.round(y)) % 50 === 0 ? major : minor).push(-hw, y, 0, hw, y, 0);
+  const [BW, BH] = parseBed($('bedSize').value), hw = BW / 2, h = BH / 2, NP = arranged ? plateCount : 1;
   const mk = (arr, col) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: new THREE.Color(col) })); };
-  bedG.add(mk(minor, cssVar('--grid2') || '#e1e6ec'), mk(major, cssVar('--grid') || '#c9d1da'));
-  const fr = [-hw, -h, 0, hw, -h, 0, hw, -h, 0, hw, h, 0, hw, h, 0, -hw, h, 0, -hw, h, 0, -hw, -h, 0];
-  bedG.add(mk(fr, cssVar('--accent') || '#e2630f'));
-  // 前方標記（平台前緣中間的小三角形）
-  const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-6, -h - 2, 0, 6, -h - 2, 0, 0, -h - 10, 0], 3));
-  bedG.add(new THREE.Mesh(tri, new THREE.MeshBasicMaterial({ color: new THREE.Color(cssVar('--accent') || '#e2630f'), side: THREE.DoubleSide })));
+  for (let pi = 0; pi < NP; pi++) {
+    const ox = pi * (BW + 30), minor = [], major = [];
+    for (let x = -hw; x <= hw + 1e-6; x += 10) (Math.abs(Math.round(x)) % 50 === 0 ? major : minor).push(ox + x, -h, 0, ox + x, h, 0);
+    for (let y = -h; y <= h + 1e-6; y += 10) (Math.abs(Math.round(y)) % 50 === 0 ? major : minor).push(ox - hw, y, 0, ox + hw, y, 0);
+    bedG.add(mk(minor, cssVar('--grid2') || '#e1e6ec'), mk(major, cssVar('--grid') || '#c9d1da'));
+    bedG.add(mk([-hw, -h, 0, hw, -h, 0, hw, -h, 0, hw, h, 0, hw, h, 0, -hw, h, 0, -hw, h, 0, -hw, -h, 0].map((v, i) => i % 3 === 0 ? v + ox : v), cssVar('--accent') || '#e2630f'));
+    // 前方標記（平台前緣中間的小三角形）
+    const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([ox - 6, -h - 2, 0, ox + 6, -h - 2, 0, ox, -h - 10, 0], 3));
+    bedG.add(new THREE.Mesh(tri, new THREE.MeshBasicMaterial({ color: new THREE.Color(cssVar('--accent') || '#e2630f'), side: THREE.DoubleSide })));
+  }
 }
 
 // 剖面
@@ -567,7 +769,7 @@ function clearMeasure() { mPts = []; while (measureG.children.length) measureG.r
 function pickPoint(e) {
   const r = stage.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
-  const hits = ray.intersectObjects(models.filter((m) => m.visible).map((m) => m.mesh)).filter((h) => cutPlane.distanceToPoint(h.point) >= -1e-6);
+  const hits = ray.intersectObjects(models.filter(shown).map((m) => m.mesh)).filter((h) => cutPlane.distanceToPoint(h.point) >= -1e-6);
   if (!hits.length) return;
   if (mPts.length === 2) clearMeasure();
   const p = hits[0].point.clone(); mPts.push(p);
@@ -1055,13 +1257,13 @@ function addLaserModel(name, fmt, text) {
   const m = { id: nextId, name, kind: 'laser', g: new THREE.Group(), visible: true, laser: { fmt, text, unit: 'auto', mode: {} }, color: 0 };
   buildLaser(m);
   nextId++; world.add(m.g); models.push(m); selId = m.id;
-  if (!$('bedSize').value.includes('x')) { let b = '600x400'; try { b = localStorage.getItem('stlv-lbed') || b; } catch {} $('bedSize').value = b; if (!$('bedSize').value) $('bedSize').value = '600x400'; buildBed(); }
+  if (mode !== 'laser') setMode('laser', { quiet: true });
   orbit.theta = -Math.PI / 2; orbit.phi = 1.1;
   layout(); renderFiles(); renderInfo(); fitView();
   return m;
 }
 function rebuildLaser(list, refit) {
-  for (const m of list) { try { buildLaser(m); m.g.visible = m.visible; } catch (e) { showError(m.name + '：' + e.message); } }
+  for (const m of list) { try { buildLaser(m); m.g.visible = shown(m); } catch (e) { showError(m.name + '：' + e.message); } }
   clearMeasure(); layout(); renderFiles(); renderInfo();
   if (refit) fitView(); else { updateCutRange(); requestDraw(); }
 }
@@ -1232,33 +1434,39 @@ const SAMPLE_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"192mm\" he
 let laserSample = null;
 const dropSample = (m) => { if (m && models.includes(m)) removeModel(m.id); };
 $('lSample').onclick = () => {
-  if (laserSample && models.includes(laserSample)) { selId = laserSample.id; renderFiles(); renderInfo(); return; }
-  try { laserSample = addLaserModel('範例｜雷切手機支架（3mm 板）.svg', 'svg', SAMPLE_SVG); dropSample(sampleModel); sampleModel = null; }
+  if (mode !== 'laser') setMode('laser', { quiet: true });
+  if (laserSample && models.includes(laserSample)) { selId = laserSample.id; refreshAll(); return; }
+  try { laserSample = addLaserModel('範例｜雷切手機支架（3mm 板）.svg', 'svg', SAMPLE_SVG); }
   catch (e) { showError(e.message); }
 };
 $('sSample').onclick = () => {
-  if (sampleModel && models.includes(sampleModel)) { selId = sampleModel.id; renderFiles(); renderInfo(); return; }
-  sampleModel = addModel('範例｜手機支架.stl', samplePhoneStand()); dropSample(laserSample); laserSample = null;
+  if (mode !== 'print') setMode('print', { quiet: true });
+  if (sampleModel && models.includes(sampleModel)) { selId = sampleModel.id; refreshAll(); return; }
+  sampleModel = addModel('範例｜手機支架.stl', samplePhoneStand());
   orbit.theta = -Math.PI * 0.62; orbit.phi = 0.42; fitView();
 };
 
 // 開檔
 async function openFiles(list) {
+  let lastKind = null;
   for (const f of list) {
     try {
       const buf = await f.arrayBuffer();
-      if (/\.zip$/i.test(f.name)) { for (const z of await unzip(buf)) { try { await openOne(z.name, z.buf); } catch (err) { showError(z.name + '：' + err.message); } } }
-      else await openOne(f.name, buf);
+      if (/\.zip$/i.test(f.name)) { for (const z of await unzip(buf)) { try { lastKind = await openOne(z.name, z.buf); } catch (err) { showError(z.name + '：' + err.message); } } }
+      else lastKind = await openOne(f.name, buf);
     } catch (err) { $('mres').textContent = ''; showError(f.name + '：' + err.message); }
   }
-  if (sampleModel && models.length > 1 && models.includes(sampleModel)) removeModel(sampleModel.id), sampleModel = null;
-  if (laserSample && models.length > 1 && models.includes(laserSample)) removeModel(laserSample.id), laserSample = null;
+  if (sampleModel && models.filter(is3D).length > 1 && models.includes(sampleModel)) removeModel(sampleModel.id, true), sampleModel = null;
+  if (laserSample && models.filter((m) => !is3D(m)).length > 1 && models.includes(laserSample)) removeModel(laserSample.id, true), laserSample = null;
+  if (lastKind && lastKind !== mode) setMode(lastKind, { quiet: true });
+  else { const cur = models.find((m) => m.id === selId); if (!cur || !inMode(cur)) { const l = models.filter(inMode); selId = l.length ? l[l.length - 1].id : null; } }
+  if (arranged && mode === 'print') arrange(); else refreshAll();
 }
 async function openOne(name, buf) {
-  if (/\.stl$/i.test(name)) addModel(name, parseSTL(buf));
-  else if (/\.3mf$/i.test(name)) { for (const pt of await parse3MF(buf)) addModel(pt.name, pt.pos); }
-  else if (/\.svg$/i.test(name)) addLaserModel(name, 'svg', decodeText(buf));
-  else if (/\.dxf$/i.test(name)) addLaserModel(name, 'dxf', decodeText(buf));
+  if (/\.stl$/i.test(name)) { addModel(name, parseSTL(buf), { quiet: true }); return 'print'; }
+  if (/\.3mf$/i.test(name)) { for (const pt of await parse3MF(buf)) addModel(pt.name, pt.pos, { quiet: true }); return 'print'; }
+  if (/\.svg$/i.test(name)) { addLaserModel(name, 'svg', decodeText(buf)); return 'laser'; }
+  if (/\.dxf$/i.test(name)) { addLaserModel(name, 'dxf', decodeText(buf)); return 'laser'; }
   else throw new Error('只能開 STL、3MF、SVG、DXF，或裝這些檔的 zip');
 }
 function showError(msg) { const box = $('files'); const d = document.createElement('div'); d.className = 'pill bad'; d.style.whiteSpace = 'normal'; d.textContent = msg; box.prepend(d); }
@@ -1282,12 +1490,13 @@ function samplePhoneStand() {
   g.dispose(); return pos;
 }
 function loadSample() {
-  try { if (!models.length) { sampleModel = addModel('範例｜手機支架.stl', samplePhoneStand()); orbit.theta = -Math.PI * 0.62; orbit.phi = 0.42; fitView(); } }
+  try { if (!models.length) { if (mode === 'laser') $('lSample').click(); else $('sSample').click(); } }
   catch (e) { renderFiles(); }
 }
 
+{ let m0 = location.hash.slice(1); if (m0 !== 'laser' && m0 !== 'print') { try { m0 = localStorage.getItem('stlv-mode') || 'print'; } catch { m0 = 'print'; } } setMode(m0, { quiet: true }); }
 applyTheme(); renderFiles(); renderInfo(); resize(); loadSample();
-window.__stlv = { models, camera, world, THREE };
+window.__stlv = { setMode, get mode() { return mode; }, models, camera, world, THREE, arrange, splitModel, itemsOnPlate, make3MF, makeSTL, parse3MF, get arranged() { return arranged; }, get plateCount() { return plateCount; } };
 </script>
 
 </body></html>
