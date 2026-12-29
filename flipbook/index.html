@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<!-- 動畫機工作台 v1　新北市立中正國中何政學教師　CC BY-NC-SA 4.0 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>動畫機工作台</title>
+<meta name="claude:search" content="動畫機（翻頁動畫、flipbook）製作工具。學生放入影片、連續圖片或 AI 格子圖，調整順序與裁切，在木製手搖動畫機上預覽翻頁效果，下載 A4 列印檔，每張卡自動切成上下半、加白邊與編號。老師可設定課堂規格，計算轉盤軸距並下載雷切 SVG。畫面是綠色切割墊上的木製動畫機，右側是步驟面板。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light;--mat:#0f4a43;--mat2:#19615a;--ink:#10302c;--dim:#50706b;--line:#cfdedb;--soft:#eef5f3;--hot:#b93a0a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--mat);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.3;font-weight:900}h3{font-size:16px;font-weight:700}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:700;cursor:pointer}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.go{background:var(--hot);border-color:var(--hot);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ff9d5c;outline-offset:2px}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid #9bb8b3;border-radius:8px;background:#fff}
+input[type=range]{width:100%;height:32px;accent-color:var(--hot);margin:0}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot);flex:none;margin:2px 0 0}
+input[type=color]{width:64px;height:44px;padding:3px;border:1px solid #9bb8b3;border-radius:8px;background:#fff}
+.dim{color:var(--dim);font-size:14px}.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.f{display:grid;gap:4px;align-content:start}.f>span{display:flex;justify-content:space-between;font-weight:700;font-size:15px}.f output{font-weight:400;color:var(--dim)}
+.tick{display:flex;gap:10px;align-items:flex-start}
+.msg{background:var(--soft);border-radius:8px;padding:12px 14px;font-size:15px}.bad{color:var(--hot);font-weight:700}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding:14px max(20px,2.5vw);color:#fff}
+header h1{font-size:28px;font-weight:900;line-height:1.1}
+header button{background:transparent;color:#fff;border-color:#ffffff66}
+header button[aria-selected=true]{background:#fff;color:var(--ink);border-color:#fff}
+main{display:grid;grid-template-columns:minmax(0,1fr) 430px;min-height:calc(100vh - 74px)}
+.stage{padding:4px max(20px,2.5vw) 24px;display:grid;gap:10px;align-content:start;color:#fff;position:sticky;top:0;align-self:start}
+.stage canvas{display:block;width:100%;max-height:calc(100vh - 300px);min-height:300px;object-fit:contain}
+.stage button{background:var(--mat2);color:#fff;border-color:#ffffff40}
+.stage button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.stage .dim,.stage .f output{color:#c6dfda}
+.panel{background:#fff;display:flex;flex-direction:column}
+#steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--line)}
+#steps button{border:0;border-radius:0;padding:8px 2px;font-size:16px;min-height:52px}
+#steps button[aria-selected=true]{background:var(--hot);color:#fff}
+.panel section{padding:22px 24px 28px;display:grid;gap:16px;align-content:start}
+#thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#thumbs button{padding:0;min-height:0;position:relative;aspect-ratio:var(--ar,1);overflow:hidden;background:#fff}
+#thumbs canvas{width:100%;height:100%;display:block}
+#thumbs span{position:absolute;left:0;top:0;background:var(--ink);color:#fff;font-size:13px;line-height:1;padding:4px 6px;border-radius:0 0 6px 0}
+#thumbs button[aria-pressed=true]{outline:4px solid var(--hot);outline-offset:0}
+video,#gridCv{width:100%;max-height:280px;background:#000;border-radius:8px;display:block;object-fit:contain}#gridCv{background:var(--soft)}
+#chk{list-style:none;margin:0;padding:0}#chk li{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:2px}
+#chk b{display:flex;justify-content:space-between;gap:10px}#chk .ok{color:#17694c}#chk .see{color:var(--hot)}#chk button{justify-self:start}
+.big{font-size:26px;font-weight:900;line-height:1.2}
+table{border-collapse:collapse;width:100%;font-size:15px}td{padding:8px 0;border-top:1px solid var(--line)}td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+footer{padding:18px max(20px,2.5vw);color:#c6dfda;font-size:14px}footer a{color:#fff}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.stage{position:static}.stage canvas{max-height:52vh;min-height:0}.panel section{padding:20px 20px 28px}}
+</style>
+</head>
+<body>
+<header><h1>動畫機工作台</h1>
+  <div class="row" role="tablist" aria-label="使用者"><button id="tabS" role="tab" aria-selected="true">學生：做動畫</button><button id="tabT" role="tab" aria-selected="false">老師：規格與轉盤</button></div>
+</header>
+
+<main id="student">
+  <div class="stage">
+    <canvas id="cv" width="1200" height="900" aria-label="動畫機預覽"></canvas>
+    <div class="row" id="views"><button data-view="mach">動畫機</button><button data-view="crop">單格</button><button data-view="sheet">印出來</button></div>
+    <div class="row" id="play"><button id="prev" aria-label="上一格">‹ 上一格</button><button id="go">播放</button><button id="next" aria-label="下一格">下一格 ›</button></div>
+    <label class="f" id="spdRow"><span>轉動速度 <output id="fpsV"></output></span><input type="range" id="fps" min="1" max="16" value="6"></label>
+    <div class="row" id="pgRow" hidden><button id="pgA">‹ 上一頁</button><button id="pgB">下一頁 ›</button></div>
+    <p class="dim" id="cap"></p>
+  </div>
+  <div class="panel">
+    <div id="steps" role="tablist" aria-label="步驟"><button role="tab" data-step="src">素材</button><button role="tab" data-step="ord">順序</button><button role="tab" data-step="crop">裁切</button><button role="tab" data-step="chk">檢查</button><button role="tab" data-step="prn">列印</button></div>
+
+    <section id="p-src">
+      <h2>放入會動的素材</h2>
+      <p class="msg">這台動畫機要 <b id="need"></b> 格。</p>
+      <div class="row"><button data-src="vid">影片</button><button data-src="img">多張圖片</button><button data-src="grid">AI 格子圖</button></div>
+      <div id="s-vid" style="display:grid;gap:12px">
+        <label class="f"><span>選擇影片</span><input type="file" id="fVid" accept="video/*"></label>
+        <div id="vBox" hidden style="display:grid;gap:12px">
+          <video id="vid" controls muted playsinline preload="auto"></video>
+          <div class="two"><label class="f"><span>從第幾秒</span><input type="number" id="vA" min="0" step="0.1" value="0"></label><label class="f"><span>到第幾秒</span><input type="number" id="vB" min="0" step="0.1" value="2"></label></div>
+          <div class="row"><button id="vSa">現在畫面當開頭</button><button id="vSb">現在畫面當結尾</button></div>
+          <button class="go" id="vGo"></button>
+        </div>
+        <p class="dim">選 1～3 秒、動作清楚的片段。時間越長，每一格跳得越大。</p>
+      </div>
+      <div id="s-img" hidden style="display:grid;gap:12px">
+        <label class="f"><span>一次選多張圖片</span><input type="file" id="fImg" accept="image/*" multiple></label>
+        <label class="tick"><input type="checkbox" id="addImg"><span>加在現有格子的後面</span></label>
+        <p class="dim">會照檔名的數字排序：1、2、3…10。順序之後還能調整。</p>
+      </div>
+      <div id="s-grid" hidden style="display:grid;gap:12px">
+        <div class="two"><label class="f"><span>橫的幾格</span><input type="number" id="gC" min="1" max="8" value="4"></label><label class="f"><span>直的幾格</span><input type="number" id="gR" min="1" max="8" value="4"></label></div>
+        <label class="f"><span>選擇一張格子圖</span><input type="file" id="fGrid" accept="image/*"></label>
+        <div id="gBox" hidden style="display:grid;gap:12px">
+          <canvas id="gridCv" aria-label="切格預覽"></canvas>
+          <label class="f"><span>最外圍不要 <output id="gMV"></output></span><input type="range" id="gM" min="0" max="10" step="0.2" value="0"></label>
+          <label class="f"><span>格子間的縫 <output id="gGV"></output></span><input type="range" id="gG" min="0" max="8" step="0.2" value="0"></label>
+          <button class="go" id="gGo"></button>
+        </div>
+        <h3>還沒有圖？請 AI 畫</h3>
+        <label class="f"><span>誰</span><input type="text" id="who" placeholder="例：一隻戴帽子的小貓"></label>
+        <label class="f"><span>做什麼動作</span><input type="text" id="act" placeholder="例：原地跳起來再落地"></label>
+        <button id="mk">產生提示詞</button>
+        <div id="prBox" hidden style="display:grid;gap:8px"><textarea id="prompt" rows="8" aria-label="提示詞"></textarea><button id="copy">複製提示詞</button><p class="dim" id="copied">AI 不一定畫得準，格子大小或角色跑掉時，請重新產生一次。</p></div>
+      </div>
+      <p class="msg" id="sMsg" role="status" hidden></p>
+    </section>
+
+    <section id="p-ord" hidden>
+      <h2>排好順序</h2>
+      <p class="msg" id="cnt"></p>
+      <div class="row"><button id="fit"></button><button id="ping">來回播放</button><button id="rev">倒過來</button></div>
+      <div id="thumbs"></div>
+      <div class="row"><button id="mvL">‹ 往前</button><button id="mvR">往後 ›</button><button id="dup">複製</button><button id="del">刪除</button></div>
+      <div class="row"><button id="undo">上一步</button><button id="redo">下一步</button></div>
+      <p class="dim">點一格選取，再按按鈕移動。電腦上也可以直接拖曳。「來回播放」會把動作倒著接回去，頭尾就不會跳。</p>
+    </section>
+
+    <section id="p-crop" hidden>
+      <h2>決定看得到的範圍</h2>
+      <p class="dim">直接在左邊的畫面拖曳。虛線是上下兩半的切線，臉和文字盡量不要放在線上。</p>
+      <label class="f"><span>縮放 <output id="zmV"></output></span><input type="range" id="zm" min="50" max="300" value="100"></label>
+      <div class="row"><button data-only="0">全部格子一起動</button><button data-only="1">只動這一格</button></div>
+      <label class="tick"><input type="checkbox" id="onion"><span>疊上前一格，對齊位置用</span></label>
+      <label class="f"><span>亮度 <output id="brV"></output></span><input type="range" id="br" min="60" max="160" value="100"></label>
+      <label class="f"><span>空白處的顏色</span><input type="color" id="bg" value="#ffffff"></label>
+      <button id="rst">位置全部還原</button>
+    </section>
+
+    <section id="p-chk" hidden>
+      <h2>印之前看一下</h2>
+      <ul id="chk"></ul>
+      <p class="dim">這裡只是提醒，不是分數。</p>
+    </section>
+
+    <section id="p-prn" hidden>
+      <h2>下載列印檔</h2>
+      <p class="msg" id="lay"></p>
+      <label class="f"><span>班級座號（會放在檔名）</span><input type="text" id="sid" placeholder="例：90112" autocomplete="off"></label>
+      <label class="f"><span>紙張留邊</span><select id="mg"><option value="8">8 mm（一般印表機）</option><option value="5">5 mm（省紙，印表機要能印到邊）</option></select></label>
+      <label class="tick"><input type="checkbox" id="cutl" checked><span>印裁切線</span></label>
+      <label class="tick"><input type="checkbox" id="nos" checked><span>在白邊印小編號</span></label>
+      <button class="go" id="pdf">下載 A4 PDF</button>
+      <button id="jpg">下載單張圖卡 JPG</button>
+      <p class="msg" id="saved" role="status" hidden></p>
+      <h3>列印和組裝</h3>
+      <p id="how"></p>
+    </section>
+  </div>
+</main>
+
+<main id="teacher" hidden>
+  <div class="stage"><canvas id="dcv" width="1200" height="900" aria-label="轉盤預覽"></canvas><p class="dim">藍色是中心軸，白色是圖卡的軸孔。虛線外圈是圖卡轉一圈需要的空間。</p></div>
+  <div class="panel">
+    <section id="tf">
+      <h2>這堂課的圖卡規格</h2>
+      <label class="f"><span>做哪一種</span><select id="mode"><option value="s">手搖動畫機（上下半接續）</option><option value="f">手翻書（一格一張）</option></select></label>
+      <div class="two"><label class="f"><span>一台幾格</span><input type="number" id="N" min="4" max="48" value="16"></label><label class="f"><span id="bdL">中間白邊 mm</span><input type="number" id="bd" min="0" max="40" step="0.5" value="15"></label></div>
+      <div class="two"><label class="f"><span>圖寬 mm</span><input type="number" id="iw" min="30" max="190" step="0.5" value="85"></label><label class="f"><span>圖高 mm</span><input type="number" id="ih" min="30" max="260" step="0.5" value="85"></label></div>
+      <p class="msg" id="spec"></p>
+      <label class="f"><span>給學生的網址</span><input type="text" id="url" readonly></label>
+      <button id="cpu">複製網址</button><p class="dim" id="cpm">學生打開這個網址，格數和尺寸就已經設好。</p>
+      <h2>轉盤和軸距</h2>
+      <div class="two"><label class="f"><span>轉盤直徑 mm</span><input type="number" id="D" value="200" step="0.5"></label><label class="f"><span>軸的位置半徑 mm</span><input type="number" id="R" value="80" step="0.5"></label></div>
+      <div class="two"><label class="f"><span>軸孔直徑 mm</span><input type="number" id="hd" value="2" step="0.1"></label><label class="f"><span>軸包紙後的粗細 mm</span><input type="number" id="wd" value="4" step="0.1"></label></div>
+      <div class="two"><label class="f"><span>中心軸孔 mm</span><input type="number" id="cd" value="6" step="0.1"></label><label class="f"><span>安全邊距 mm</span><input type="number" id="eg" value="5" step="0.5"></label></div>
+      <button id="rBest">算出最小的轉盤</button>
+      <p class="msg bad" id="dW" role="status" hidden></p>
+      <table id="dT"></table>
+      <h2>轉盤雷切檔</h2>
+      <div class="two"><label class="f"><span>切縫補償 mm</span><input type="number" id="kf" value="0.3" min="0" max="1" step="0.05"></label><label class="f"><span>做幾片</span><input type="number" id="nD" value="2" min="1" max="12"></label></div>
+      <div class="two"><label class="f"><span>板子長 mm</span><input type="number" id="bL" value="600"></label><label class="f"><span>板子寬 mm</span><input type="number" id="bW" value="400"></label></div>
+      <button class="go" id="dSvg">下載轉盤 SVG</button><p class="msg" id="dS" role="status" hidden></p>
+      <p class="dim">紅線切割，黑線雕刻。兩片盤的黑線要對齊，圖卡軸才會平行。這裡只產生轉盤，木盒外殼請用原本的檔案。</p>
+    </section>
+  </div>
+</main>
+<footer>新北市立中正國中何政學教師　CC BY-NC-SA 4.0　圖片和影片只在你的裝置上處理，不會上傳。　<a href="https://sites.google.com/view/zhengxueflipbook" target="_blank" rel="noopener">動畫機課程網站</a></footer>
+<script>
+{
+const $=i=>document.getElementById(i), all=q=>[...document.querySelectorAll(q)];
+const mkC=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+const num=i=>{const n=parseFloat($(i).value);return isFinite(n)?n:0}, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const press=(q,f)=>all(q).forEach(b=>b.setAttribute('aria-pressed',f(b)));
+/* ---------- 存檔：獨立網頁用下載連結，Claude 頁面用 downloads ---------- */
+let dl=null;
+if(window.claude&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{});
+async function save(name,blob,box){
+  box.hidden=false;box.textContent='正在準備檔案…';
+  try{
+    if(window.claude&&claude.use){
+      dl=dl||await claude.use('downloads');
+      if(!dl)throw 0;
+      await dl.save({filename:name,data:blob});
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);
+    }
+    box.textContent='已送出下載：'+name;
+  }catch(e){box.textContent='檔案沒有存成功，請再按一次；如果仍然不行，換用 Chrome 或 Edge 開啟。'}
+}
+
+
+/* ================= 狀態 ================= 尺寸單位 mm */
+const K={n:16,w:85,h:85,b:15,mode:'s'};         /* 85 的圖＋15 白邊＝原本課程的 8.5×10 公分圖卡 */
+const S={fr:[],sel:0,view:'mach',step:'src',pos:0,run:false,zoom:1,px:0,py:0,only:false,page:0,sample:true};
+const MAXF=48; let uid=0, hist=[], fut=[], cache=new Map();
+const F=c=>({id:++uid,c,dx:0,dy:0,dz:1});
+const cardW=()=>K.mode==='s'?K.w:K.w+K.b, cardH=()=>K.mode==='s'?K.h+K.b:K.h;
+const mod=(a,n)=>((a%n)+n)%n;
+
+/* 示範動畫：小鯨魚跳出海面，最後一格接得回第一格 */
+function demo(n){return Array.from({length:n},(_,i)=>{const c=mkC(850,850),x=c.getContext('2d'),t=i/n,P=Math.PI;
+  const sky=x.createLinearGradient(0,0,0,600);sky.addColorStop(0,'#8fd3ea');sky.addColorStop(1,'#fdf1d3');x.fillStyle=sky;x.fillRect(0,0,850,850);
+  x.fillStyle='#ffb547';x.beginPath();x.arc(660,170,64,0,7);x.fill();
+  const sea=(y,col,a,ph)=>{x.fillStyle=col;x.beginPath();x.moveTo(0,850);for(let u=0;u<=850;u+=10)x.lineTo(u,y+a*Math.sin(u/850*4*P+ph*2*P));x.lineTo(850,850);x.fill()};
+  sea(560,'#3fa7b8',14,t);
+  const q=t/.72;if(q<1){const X=130+590*q,Y=690-430*Math.sin(P*q),r=Math.atan2(-430*P*Math.cos(P*q),590)*.8;x.save();x.translate(X,Y);x.rotate(r);
+    x.lineWidth=9;x.strokeStyle='#17324d';x.lineJoin='round';x.fillStyle='#4d7fb5';x.beginPath();x.moveTo(-125,0);x.bezierCurveTo(-90,-95,95,-120,140,0);x.bezierCurveTo(120,75,-60,75,-125,0);x.fill();x.stroke();
+    x.save();x.translate(-122,0);x.rotate(Math.sin(t*6*P)*.3);x.beginPath();x.moveTo(8,0);x.quadraticCurveTo(-40,-12,-72,-58);x.quadraticCurveTo(-20,-62,0,-14);x.quadraticCurveTo(-34,34,-66,46);x.quadraticCurveTo(-20,48,8,0);x.fill();x.stroke();x.restore();
+    x.fillStyle='#f4fbff';x.beginPath();x.moveTo(128,22);x.quadraticCurveTo(40,34,-40,42);x.quadraticCurveTo(70,72,128,22);x.fill();
+    x.fillStyle='#17324d';x.beginPath();x.arc(84,-16,10,0,7);x.fill();x.restore()}
+  sea(640,'#1d7f96',18,-t);
+  for(const[a,X]of[[.09,160],[.66,690]]){const d=mod(t-a+.08,1)/.3;if(d<1){x.fillStyle='#e9fbff';for(let k=-3;k<=3;k++){x.beginPath();x.arc(X+k*34*d,640-(150-Math.abs(k)*24)*Math.sin(P*d),12*(1-d)+3,0,7);x.fill()}}}
+  sea(730,'#125d75',16,t+.3);return F(c)})}
+
+/* ================= 圖卡 ================= */
+function rectOf(f){                              /* 圖在畫面裡的位置 mm */
+  const W=f.c.width,H=f.c.height,s=Math.max(K.w/W,K.h/H)*S.zoom*f.dz;
+  return{x:K.w/2+S.px+f.dx-W*s/2,y:K.h/2+S.py+f.dy-H*s/2,w:W*s,h:H*s,s}}
+function paint(x,f,a=1){                         /* 座標已換成 mm，畫出一格 */
+  const r=rectOf(f);x.save();x.beginPath();x.rect(0,0,K.w,K.h);x.clip();if(a===1){x.fillStyle=$('bg').value;x.fillRect(0,0,K.w,K.h)}
+  x.globalAlpha=a;x.imageSmoothingQuality='high';x.drawImage(f.c,r.x,r.y,r.w,r.h);
+  const b=num('br')/100;if(b!==1&&a===1){x.globalAlpha=Math.abs(b-1)*(b>1?1.1:1);x.fillStyle=b>1?'#fff':'#000';x.globalCompositeOperation=b>1?'soft-light':'source-over';x.fillRect(0,0,K.w,K.h);if(b>1){x.globalAlpha*=.35;x.globalCompositeOperation='lighter';x.fillRect(0,0,K.w,K.h)}}
+  x.restore()}
+function card(i,p){                              /* 第 i 張卡：i 的上半＋白邊＋下一格的下半 */
+  const n=S.fr.length,c=mkC(cardW()*p,cardH()*p),x=c.getContext('2d');x.scale(c.width/cardW(),c.height/cardH());x.fillStyle='#fff';x.fillRect(0,0,cardW(),cardH());
+  const tag=(tx,ty)=>{if(!$('nos').checked||K.b<4)return;x.fillStyle='#555';x.font='700 3.2px "Noto Sans TC",sans-serif';x.textBaseline='middle';x.textAlign='left';x.fillText('▲ '+(i+1),tx,ty)};
+  if(K.mode==='f'){x.save();x.translate(K.b,0);paint(x,S.fr[i]);x.restore();tag(1.5,K.h/2);return c}
+  const h=K.h/2;
+  x.save();x.beginPath();x.rect(0,0,K.w,h);x.clip();paint(x,S.fr[i]);x.restore();
+  x.save();x.beginPath();x.rect(0,h+K.b,K.w,h);x.clip();x.translate(0,K.b);paint(x,S.fr[(i+1)%n]);x.restore();
+  tag(5.5,h+K.b/2-Math.min(2.6,K.b/4));
+  x.strokeStyle='#888';x.lineWidth=.2;x.setLineDash([1,.8]);for(const a of[0,K.w-4]){x.beginPath();x.moveTo(a,h+K.b/2);x.lineTo(a+4,h+K.b/2);x.stroke()}
+  return c}
+const VP=5.5, cc=i=>{if(!cache.has(i))cache.set(i,card(i,VP));return cache.get(i)};
+const dirty=()=>{cache.clear();ask()};
+
+/* ================= 舞台 ================= */
+const cv=$('cv'),X=cv.getContext('2d');let raf=0,last=0;
+const ask=()=>{if(!raf)raf=requestAnimationFrame(tick)};
+function tick(t){raf=0;if(S.run&&S.view==='mach'){const d=last?Math.min(.1,(t-last)/1000):0;S.pos=mod(S.pos+d*num('fps'),S.fr.length);last=t;draw();ask()}else{last=0;draw()}}
+function rrect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function mat(x,W,H){x.fillStyle='#0f4a43';x.fillRect(0,0,W,H);x.lineWidth=1;for(let i=0,k=0;i<=Math.max(W,H);i+=30,k++){x.strokeStyle=k%5?'#ffffff12':'#ffffff2e';x.beginPath();if(i<=W){x.moveTo(i+.5,0);x.lineTo(i+.5,H)}if(i<=H){x.moveTo(0,i+.5);x.lineTo(W,i+.5)}x.stroke()}}
+function flap(x,im,sy,sh,ax,ay,w,h,th,front){    /* 繞水平軸翻下來的半張卡，分條畫出近大遠小 */
+  const n=26,dst=2.9*h,c=Math.cos(th),s=Math.sin(th);
+  const at=v=>{const z=dst/(dst-v*h*s);return[ay-v*h*c*z,w*z]};
+  for(let k=0;k<n;k++){const a=at(k/n),b=at((k+1)/n),y0=Math.min(a[0],b[0]),y1=Math.max(a[0],b[0]),ww=(a[1]+b[1])/2;if(y1-y0<.05)continue;
+    const src=front?sy+sh*(1-(k+1)/n):sy+sh*k/n;x.drawImage(im,0,src,im.width,sh/n,ax-ww/2,y0-.4,ww,y1-y0+.8)}
+  const e=at(1);x.fillStyle=`rgba(0,0,0,${.34*s})`;x.beginPath();x.moveTo(ax-w/2,ay);x.lineTo(ax-e[1]/2,e[0]);x.lineTo(ax+e[1]/2,e[0]);x.lineTo(ax+w/2,ay);x.fill()}
+function drawMach(){
+  const W=cv.width,H=cv.height,n=S.fr.length;mat(X,W,H);
+  const cw=cardW(),ch=cardH(),z=Math.min(640/ch,740/cw),w=cw*z,h=ch*z,cx=W/2-20,cy=H/2,fr=62;
+  X.save();X.shadowColor='#0009';X.shadowBlur=40;X.shadowOffsetY=18;X.fillStyle='#d8ad72';rrect(X,cx-w/2-fr,cy-h/2-fr,w+2*fr,h+2*fr,58);X.fill();X.restore();
+  X.save();rrect(X,cx-w/2-fr,cy-h/2-fr,w+2*fr,h+2*fr,58);X.clip();X.strokeStyle='#b98a4d55';X.lineWidth=2;for(let i=0;i<26;i++){const y=cy-h/2-fr+i*(h+2*fr)/25;X.beginPath();X.moveTo(cx-w/2-fr,y);X.bezierCurveTo(cx-w/4,y+9,cx+w/4,y-9,cx+w/2+fr,y+3);X.stroke()}X.restore();
+  X.strokeStyle='#5b3714';X.lineWidth=4;rrect(X,cx-w/2-fr,cy-h/2-fr,w+2*fr,h+2*fr,58);X.stroke();
+  /* 手把 */
+  const kx=cx+w/2+fr+34,a=S.pos*2*Math.PI/Math.max(1,n)*4;X.fillStyle='#b98a4d';X.strokeStyle='#5b3714';X.lineWidth=4;rrect(X,cx+w/2+fr-2,cy-17,30,34,5);X.fill();X.stroke();
+  X.save();const hy=Math.cos(a)*92;X.fillStyle='#d8ad72';rrect(X,kx-9,Math.min(cy,cy-hy)-13,22,Math.abs(hy)+26,11);X.fill();X.stroke();X.fillStyle='#8a5a26';rrect(X,kx+13,cy-hy-15,52,30,9);X.fill();X.stroke();X.restore();
+  X.fillStyle='#21302d';rrect(X,cx-w/2-10,cy-h/2-10,w+20,h+20,16);X.fill();X.strokeStyle='#5b3714';X.lineWidth=3;X.stroke();
+  const k=Math.floor(S.pos)%n,f=S.pos-Math.floor(S.pos),u=clamp((f-.45)/.55,0,1),e=u*u*(3-2*u);
+  if(K.mode==='f'){const A=cc(k),B=cc((k+1)%n);X.drawImage(e>0?B:A,cx-w/2,cy-h/2,w,h);if(e>0&&e<1){const q=1-e;X.drawImage(A,0,0,A.width,A.height,cx-w/2,cy-h/2,w*q,h);X.fillStyle='rgba(0,0,0,.16)';X.fillRect(cx-w/2+w*q-6,cy-h/2,6,h)}return}
+  const A=cc(k),P=cc(mod(k-1,n)),B=cc((k+1)%n),ih=A.height/2,hh=h/2;
+  X.save();rrect(X,cx-w/2-8,cy-h/2-8,w+16,h+16,14);X.clip();
+  X.drawImage(e>0?B:A,0,0,A.width,ih,cx-w/2,cy-hh,w,hh);        /* 後面那張的上半 */
+  X.drawImage(P,0,ih,P.width,ih,cx-w/2,cy,w,hh);                 /* 上一張翻下來的下半 */
+  if(e>0){const th=e*Math.PI;if(th<=Math.PI/2)flap(X,A,0,ih,cx,cy,w,hh,th,true);else flap(X,A,ih,ih,cx,cy,w,hh,th,false)}
+  X.strokeStyle='#0003';X.lineWidth=2;X.beginPath();X.moveTo(cx-w/2,cy);X.lineTo(cx+w/2,cy);X.stroke();X.restore()}
+let CM=null;
+function drawCrop(){const W=cv.width,H=cv.height;mat(X,W,H);const z=Math.min(780/K.h,1080/K.w),ox=(W-K.w*z)/2,oy=(H-K.h*z)/2,f=S.fr[S.sel];CM={z};
+  X.save();X.translate(ox,oy);X.scale(z,z);const r=rectOf(f);X.globalAlpha=.25;X.drawImage(f.c,r.x,r.y,r.w,r.h);X.globalAlpha=1;paint(X,f);
+  if($('onion').checked&&S.fr.length>1)paint(X,S.fr[mod(S.sel-1,S.fr.length)],.42);
+  X.strokeStyle='#fff';X.lineWidth=.6;X.strokeRect(0,0,K.w,K.h);
+  if(K.mode==='s'){for(const[c,o]of[['#000',0],['#fff',2]]){X.strokeStyle=c;X.lineWidth=.45;X.setLineDash([2,2]);X.lineDashOffset=o;X.beginPath();X.moveTo(0,K.h/2);X.lineTo(K.w,K.h/2);X.stroke()}}X.restore()}
+function layout(){const m=num('mg'),w=cardW(),h=cardH(),t=(A,B)=>{const c=Math.floor((A-2*m+1e-6)/w),r=Math.floor((B-2*m+1e-6)/h);return{W:A,H:B,c,r,n:Math.max(0,c*r)}},a=t(210,297),b=t(297,210);return b.n>a.n?b:a}
+function page(k,p){const L=layout(),c=mkC(L.W*p,L.H*p),x=c.getContext('2d'),w=cardW(),h=cardH();x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.scale(p,p);const ox=(L.W-L.c*w)/2,oy=(L.H-L.r*h)/2;
+  for(let j=0;j<L.n;j++){const i=k*L.n+j;if(i>=S.fr.length)break;const a=ox+j%L.c*w,b=oy+Math.floor(j/L.c)*h;x.drawImage(p<=VP?cc(i):card(i,p),a,b,w,h);if($('cutl').checked){x.strokeStyle='#777';x.lineWidth=.15;x.strokeRect(a,b,w,h)}}
+  return{c,w:L.W,h:L.H}}
+const pagesN=()=>{const l=layout();return l.n?Math.ceil(S.fr.length/l.n):0};
+function drawSheet(){const W=cv.width,H=cv.height;mat(X,W,H);const n=pagesN();if(!n)return;S.page=clamp(S.page,0,n-1);const P=page(S.page,4),z=Math.min((W-80)/P.w,(H-50)/P.h);X.save();X.shadowColor='#0008';X.shadowBlur=30;X.shadowOffsetY=10;X.drawImage(P.c,(W-P.w*z)/2,(H-P.h*z)/2,P.w*z,P.h*z);X.restore()}
+function draw(){if(!S.fr.length)return;({mach:drawMach,crop:drawCrop,sheet:drawSheet})[S.view]();const n=S.fr.length;
+  $('cap').textContent=S.view==='mach'?`第 ${Math.floor(S.pos)%n+1} 格，共 ${n} 格${S.sample?'（目前是示範動畫）':''}`:S.view==='crop'?`第 ${S.sel+1} 格，共 ${n} 格`:pagesN()?`第 ${S.page+1} 頁，共 ${pagesN()} 頁`:'圖卡比 A4 大，請老師縮小尺寸。'}
+function setView(v){S.view=v;if(v!=='mach')run(false);press('[data-view]',b=>b.dataset.view===v);$('play').hidden=v==='sheet';$('go').hidden=$('spdRow').hidden=v!=='mach';$('pgRow').hidden=v!=='sheet';cv.style.touchAction=v==='crop'?'none':'auto';cv.style.cursor=v==='crop'?'move':'default';ask()}
+function run(on){S.run=on;$('go').textContent=on?'停止':'播放';$('go').setAttribute('aria-pressed',on);ask()}
+all('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));$('go').onclick=()=>run(!S.run);
+let tw=0;
+function nudge(d){const n=S.fr.length;if(S.view==='crop'){S.sel=mod(S.sel+d,n);ask();return}run(false);cancelAnimationFrame(tw);const a=Math.round(S.pos),b=a+d,t0=performance.now();S.sel=mod(b,n);
+  const g=t=>{const q=Math.min(1,Math.max(0,(t-t0)/380));S.pos=mod(q<1?a+(b-a)*q:b,n);draw();if(q<1)tw=requestAnimationFrame(g)};tw=requestAnimationFrame(g)}
+$('prev').onclick=()=>nudge(-1);$('next').onclick=()=>nudge(1);$('pgA').onclick=()=>{S.page--;ask()};$('pgB').onclick=()=>{S.page++;ask()};
+$('fps').oninput=()=>labels();
+const VS={src:'mach',ord:'mach',crop:'crop',chk:'mach',prn:'sheet'};
+function step(s){S.step=s;all('[data-step]').forEach(b=>{const on=b.dataset.step===s;b.setAttribute('aria-selected',on);$('p-'+b.dataset.step).hidden=!on});setView(VS[s]);if(s==='ord')thumbs();if(s==='chk')check();if(s==='prn')prn()}
+all('[data-step]').forEach(b=>b.onclick=()=>step(b.dataset.step));
+
+/* 裁切拖曳 */
+let dr=null;
+cv.onpointerdown=e=>{if(S.view!=='crop')return;cv.setPointerCapture(e.pointerId);dr=[e.clientX,e.clientY]};
+cv.onpointermove=e=>{if(!dr)return;const r=cv.getBoundingClientRect(),k=1/(Math.min(r.width/cv.width,r.height/cv.height)*CM.z),dx=(e.clientX-dr[0])*k,dy=(e.clientY-dr[1])*k;dr=[e.clientX,e.clientY];
+  if(S.only)mut(S.sel,f=>({...f,dx:f.dx+dx,dy:f.dy+dy}));else{S.px+=dx;S.py+=dy}dirty()};
+cv.onpointerup=cv.onpointercancel=()=>dr=null;
+const mut=(i,g)=>{S.fr=S.fr.map((f,j)=>j===i?g(f):f)};
+$('zm').oninput=()=>{const z=num('zm')/100;if(S.only)mut(S.sel,f=>{const k=z/S.zoom;return{...f,dz:k,dx:f.dx*k/f.dz,dy:f.dy*k/f.dz}});else{S.px*=z/S.zoom;S.py*=z/S.zoom;S.zoom=z}labels();dirty()};
+all('[data-only]').forEach(b=>b.onclick=()=>{S.only=b.dataset.only==='1';press('[data-only]',c=>c===b);if(!S.only)$('zm').value=S.zoom*100;labels()});
+$('onion').onchange=ask;$('br').oninput=()=>{labels();dirty()};$('bg').oninput=dirty;
+$('rst').onclick=()=>{S.zoom=1;S.px=S.py=0;S.fr=S.fr.map(f=>({...f,dx:0,dy:0,dz:1}));$('zm').value=100;$('br').value=100;labels();dirty()};
+function labels(){$('fpsV').textContent=`每秒 ${num('fps')} 格`;$('zmV').textContent=$('zm').value+'%';$('brV').textContent=$('br').value+'%';$('gMV').textContent=num('gM')?num('gM')+'%':'不切';$('gGV').textContent=num('gG')?num('gG')+'%':'沒有';
+  $('need').textContent=K.n;$('vGo').textContent=`平均取 ${K.n} 格`;const g=clamp(num('gC'),1,8)*clamp(num('gR'),1,8);$('gGo').textContent=`切成 ${Math.min(g,MAXF)} 格`}
+
+/* ================= 素材 ================= */
+const say=(t,bad)=>{$('sMsg').hidden=!t;$('sMsg').textContent=t||'';$('sMsg').classList.toggle('bad',!!bad)};
+function srcTab(k){press('[data-src]',b=>b.dataset.src===k);for(const a of['vid','img','grid'])$('s-'+a).hidden=a!==k;say('')}
+all('[data-src]').forEach(b=>b.onclick=()=>srcTab(b.dataset.src));
+const shrink=(o,W,H,sx=0,sy=0,sw=W,sh=H)=>{const s=Math.min(1,1010/Math.min(sw,sh),Math.sqrt(1.7e6/(sw*sh))),c=mkC(sw*s,sh*s),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(o,sx,sy,sw,sh,0,0,c.width,c.height);return c};
+function load(fr,t){keep();S.fr=fr.slice(0,MAXF);S.sample=false;S.sel=0;S.pos=0;S.px=S.py=0;S.zoom=1;$('zm').value=100;labels();dirty();setView('mach');run(!calm);say(t)}
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const vid=$('vid');let vu='';
+$('fVid').onchange=e=>{const f=e.target.files[0];if(!f)return;if(vu)URL.revokeObjectURL(vu);vu=URL.createObjectURL(f);say('');vid.src=vu;vid.load()};
+vid.onloadedmetadata=()=>{$('vBox').hidden=false;const d=isFinite(vid.duration)?vid.duration:0;$('vA').value=0;$('vB').value=Math.min(d||2,2).toFixed(1)};
+vid.onerror=()=>{if(vu){$('vBox').hidden=true;say('這支影片打不開。請用手機的「相容性最佳」格式重拍，或轉成 MP4（H.264）。',true)}};
+$('vSa').onclick=()=>$('vA').value=vid.currentTime.toFixed(2);$('vSb').onclick=()=>$('vB').value=vid.currentTime.toFixed(2);
+const seek=t=>new Promise((ok,no)=>{const w=setTimeout(()=>{vid.removeEventListener('seeked',f);no(Error('seek'))},8000),f=()=>{clearTimeout(w);requestAnimationFrame(()=>setTimeout(ok,20))};if(Math.abs(vid.currentTime-t)<1e-4&&vid.readyState>1){clearTimeout(w);return ok()}vid.addEventListener('seeked',f,{once:true});vid.currentTime=t});
+$('vGo').onclick=async()=>{const a=Math.max(0,num('vA')),b=Math.min(vid.duration||1e9,num('vB'));if(b-a<.1){say('結尾要比開頭晚至少 0.1 秒。',true);return}
+  $('vGo').disabled=true;try{vid.pause();const o=[];for(let i=0;i<K.n;i++){say(`正在取第 ${i+1} 格，共 ${K.n} 格…`);await seek(Math.min(a+(b-a)*i/K.n,(vid.duration||1e9)-.02));o.push(F(shrink(vid,vid.videoWidth,vid.videoHeight)))}load(o,`完成，取了 ${o.length} 格。下一步：順序。`)}
+  catch(e){say('取畫面時停住了。請再按一次，或把影片剪短一點。',true)}$('vGo').disabled=false};
+const pic=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{ok(i);setTimeout(()=>URL.revokeObjectURL(u),0)};i.onerror=()=>{URL.revokeObjectURL(u);no(f.name)};i.src=u});
+$('fImg').onchange=async e=>{const L=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant',{numeric:true}));if(!L.length)return;const o=[],bad=[];for(const[i,f]of L.slice(0,MAXF).entries()){say(`正在讀第 ${i+1} 張…`);try{const m=await pic(f);o.push(F(shrink(m,m.naturalWidth,m.naturalHeight)))}catch(x){bad.push(f.name)}}
+  e.target.value='';if(!o.length){say('圖片都打不開，請改用 JPG 或 PNG。',true);return}const add=$('addImg').checked&&!S.sample,all2=add?[...S.fr,...o]:o;load(all2,`完成，現在有 ${Math.min(MAXF,all2.length)} 格。${bad.length?`打不開：${bad.join('、')}。`:''}${all2.length>MAXF||L.length>MAXF?`最多 ${MAXF} 格，多的沒有放進來。`:''}`)};
+let gi=null;
+const cells=()=>{const W=gi.naturalWidth,H=gi.naturalHeight,c=clamp(Math.round(num('gC')),1,8),r=clamp(Math.round(num('gR')),1,8),m=num('gM')/100*Math.min(W,H),g=num('gG')/100*Math.min(W,H),w=(W-2*m-(c-1)*g)/c,h=(H-2*m-(r-1)*g)/r;return Array.from({length:c*r},(_,i)=>[m+i%c*(w+g),m+Math.floor(i/c)*(h+g),w,h])};
+function gridDraw(){labels();if(!gi)return;const c=$('gridCv'),s=800/gi.naturalWidth;c.width=800;c.height=gi.naturalHeight*s;const x=c.getContext('2d');x.drawImage(gi,0,0,c.width,c.height);x.fillStyle='#b93a0a66';x.fillRect(0,0,c.width,c.height);for(const q of cells()){const v=q.map(a=>a*s);x.drawImage(gi,...q,...v);x.strokeStyle='#b93a0a';x.lineWidth=3;x.strokeRect(...v)}}
+$('fGrid').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{gi=await pic(f);$('gBox').hidden=false;say('');gridDraw()}catch(x){say('這張圖打不開，請改用 JPG 或 PNG。',true)}};
+for(const i of['gC','gR','gM','gG'])$(i).oninput=gridDraw;
+$('gGo').onclick=()=>{const L=cells().slice(0,MAXF);if(L[0][2]<20||L[0][3]<20){say('格子太小了，請減少格數或縫的寬度。',true);return}load(L.map(q=>F(shrink(gi,0,0,...q))),`完成，切成 ${L.length} 格。下一步：順序。`)};
+$('mk').onclick=()=>{const a=$('who').value.trim()||'一隻戴帽子的小貓',b=$('act').value.trim()||'原地跳起來再落地',c=clamp(num('gC'),1,8),r=clamp(num('gR'),1,8);
+  $('prompt').value=`請畫一張動畫分解圖，正好 ${c} 欄 × ${r} 列，共 ${c*r} 格，每一格大小相同、緊密排列，格子之間沒有縫、沒有框線。\n主角：${a}\n動作：${b}\n順序由左到右、由上到下，每一格只比前一格多動一點點，最後一格要能接回第一格，形成循環。\n每一格的主角長相、顏色、大小完全一樣，鏡頭固定不動，背景相同而且簡單。\n主角放在每格的正中央，四周留一點空間，不要超出格子。\n不要出現文字、數字、箭頭或浮水印。`;$('prBox').hidden=false};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('prompt').value);$('copied').textContent='已複製，貼到 AI 繪圖工具就可以畫。'}catch(e){$('prompt').select();$('copied').textContent='文字已選取，請按 Ctrl＋C 複製。'}};
+
+/* ================= 順序 ================= */
+const keep=()=>{hist.push({fr:S.fr,sample:S.sample});if(hist.length>30)hist.shift();fut=[]};
+function set(fr,sel=S.sel){keep();S.fr=fr;S.sample=false;S.sel=clamp(sel,0,fr.length-1);S.pos=S.sel;dirty();thumbs()}
+const back=(a,b)=>{if(!a.length)return;b.push({fr:S.fr,sample:S.sample});const q=a.pop();S.fr=q.fr;S.sample=q.sample;S.sel=clamp(S.sel,0,S.fr.length-1);S.pos=mod(S.pos,S.fr.length);dirty();thumbs()};
+$('undo').onclick=()=>back(hist,fut);$('redo').onclick=()=>back(fut,hist);
+function thumbs(){const n=S.fr.length,b=$('thumbs');b.style.setProperty('--ar',K.w/K.h);b.replaceChildren(...S.fr.map((f,i)=>{const e=document.createElement('button'),c=mkC(150,150*K.h/K.w),x=c.getContext('2d'),s=document.createElement('span');x.scale(c.width/K.w,c.height/K.h);paint(x,f);s.textContent=i+1;e.append(c,s);e.setAttribute('aria-label',`第 ${i+1} 格`);e.setAttribute('aria-pressed',i===S.sel);
+    e.onclick=()=>{S.sel=i;run(false);S.pos=i;ask();all('#thumbs button').forEach((q,j)=>q.setAttribute('aria-pressed',j===i))};
+    e.draggable=true;e.ondragstart=v=>{v.dataTransfer.setData('text/plain',i);v.dataTransfer.effectAllowed='move'};e.ondragover=v=>v.preventDefault();e.ondrop=v=>{v.preventDefault();const a=parseInt(v.dataTransfer.getData('text/plain'));if(isFinite(a)&&a!==i&&a<n)move(a,i)};return e}));
+  $('cnt').textContent=n===K.n?`剛好 ${n} 格，可以裝滿一台。`:n>K.n?`現在有 ${n} 格，動畫機只裝 ${K.n} 格，多了 ${n-K.n} 格。`:`現在有 ${n} 格，動畫機要 ${K.n} 格，還差 ${K.n-n} 格。`;
+  $('fit').hidden=n===K.n;$('fit').textContent=n>K.n?`平均挑出 ${K.n} 格`:`平均補到 ${K.n} 格`;$('del').disabled=n<3;$('dup').disabled=n>=MAXF;$('ping').disabled=n<3||n*2-2>MAXF;$('undo').disabled=!hist.length;$('redo').disabled=!fut.length;$('mvL').disabled=S.sel<1;$('mvR').disabled=S.sel>n-2}
+function move(a,b){const f=[...S.fr],[q]=f.splice(a,1);f.splice(b,0,q);set(f,b)}
+$('mvL').onclick=()=>move(S.sel,S.sel-1);$('mvR').onclick=()=>move(S.sel,S.sel+1);
+$('dup').onclick=()=>{const f=[...S.fr];f.splice(S.sel+1,0,{...f[S.sel],id:++uid});set(f,S.sel+1)};
+$('del').onclick=()=>set(S.fr.filter((_,i)=>i!==S.sel));
+$('rev').onclick=()=>set([...S.fr].reverse());
+$('ping').onclick=()=>set([...S.fr,...S.fr.slice(1,-1).reverse()]);
+const fitN=()=>set(Array.from({length:K.n},(_,i)=>S.fr[Math.floor(i*S.fr.length/K.n)]),0);$('fit').onclick=fitN;
+
+/* ================= 檢查 ================= */
+function measure(){const g=S.fr.map(f=>{const c=mkC(32,32),x=c.getContext('2d',{willReadFrequently:true});x.scale(32/K.w,32/K.h);paint(x,f);return x.getImageData(0,0,32,32).data});
+  const d=g.map((a,i)=>{const b=g[(i+1)%g.length];let s=0;for(let k=0;k<a.length;k+=4)s+=Math.abs(a[k]-b[k])+Math.abs(a[k+1]-b[k+1])+Math.abs(a[k+2]-b[k+2]);return s/3072}),m=[...d.slice(0,-1)].sort((a,b)=>a-b)[Math.floor((d.length-1)/2)]||0;
+  return{d,m,dpi:Math.round(Math.min(...S.fr.map(f=>25.4/rectOf(f).s))),blank:S.fr.map((f,i)=>{const r=rectOf(f);return r.x>.3||r.y>.3||r.x+r.w<K.w-.3||r.y+r.h<K.h-.3?i+1:0}).filter(Boolean)}}
+function check(){const q=measure(),n=S.fr.length,L=[],list=a=>a.slice(0,6).join('、')+(a.length>6?' 等':'');
+  L.push([n===K.n,'格數',n===K.n?`${n} 格，剛好。`:`現在 ${n} 格，動畫機要 ${K.n} 格。`,'ord']);
+  const loop=q.d[n-1],same=q.d.map((v,i)=>v<.35?i+1:0).filter(Boolean),jump=q.d.slice(0,-1).map((v,i)=>v>Math.max(6,q.m*3)?i+2:0).filter(Boolean);
+  L.push([loop<=Math.max(5,q.m*2.5),'頭尾接續',loop<=Math.max(5,q.m*2.5)?'最後一格接回第一格，看起來順。':'最後一格跳回第一格的變化比較大。可以按「來回播放」，或換一段影片。','ord']);
+  L.push([!jump.length,'動作大小',jump.length?`第 ${list(jump)} 格和前一格差很多，看看是不是順序錯了。`:'每一格的變化很平均。','ord']);
+  L.push([!same.length,'重複的格子',same.length?`第 ${list(same)} 格和下一格幾乎一樣，播放時會停一下。故意停頓就沒關係。`:'沒有重複。','ord']);
+  L.push([q.dpi>=150,'清晰度',q.dpi>=150?`約 ${q.dpi} dpi，印出來夠清楚。`:`約 ${q.dpi} dpi，印出來會有點模糊。少放大一點，或換大一點的圖。`,'crop']);
+  if(q.blank.length)L.push([false,'空白',`第 ${list(q.blank)} 格沒有填滿，旁邊會露出底色。`,'crop']);
+  if(S.sample)L.unshift([false,'素材','現在還是示範動畫，記得換成自己的。','src']);
+  $('chk').replaceChildren(...L.map(([ok,t,m,go])=>{const l=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span'),p=document.createElement('span');b.textContent=t;s.className=ok?'ok':'see';s.textContent=ok?'可以':'看一下';b.append(s);p.textContent=m;l.append(b,p);if(!ok){const k=document.createElement('button');k.textContent='去修改';k.onclick=()=>step(go);l.append(k)}return l}))}
+
+/* ================= 列印 ================= */
+function prn(){const L=layout(),ok=L.n>0;$('pdf').disabled=$('jpg').disabled=!ok;$('lay').textContent=ok?`每張圖卡 ${cardW()} × ${cardH()} mm，一張 A4 ${L.W>L.H?'橫放':'直放'} ${L.n} 張，共 ${pagesN()} 頁。${S.fr.length!==K.n?`目前 ${S.fr.length} 格，動畫機要 ${K.n} 格。`:''}`:'圖卡比 A4 大，請老師縮小尺寸。';
+  $('how').textContent=K.mode==='s'?`列印時選「實際大小」或 100%。沿線裁下，圖朝外，沿白邊中間的短虛線對折，包住轉軸黏好。編號旁的 ▲ 朝上，照 1、2、3 的順序裝。每張卡的上半是這一格，下半是下一格，所以單看會對不起來，這是正常的。`:'列印時選「實際大小」或 100%。沿線裁下，照編號疊好，1 在最上面，左邊白邊夾緊或裝訂。';ask()}
+for(const i of['mg','cutl'])$(i).onchange=()=>{S.page=0;prn()};$('nos').onchange=()=>{dirty();prn()};
+const bytes=c=>{const b=atob(c.toDataURL('image/jpeg',.93).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+function makePdf(P){                            /* 直接寫出 PDF，尺寸以 mm 換算，不需外部程式庫 */
+  const out=[],off=[];let len=0;const T=new TextEncoder,w=s=>{const b=typeof s==='string'?T.encode(s):s;out.push(b);len+=b.length};
+  const obj=(n,f)=>{off[n]=len;w(n+' 0 obj\n');f();w('\nendobj\n')},pt=m=>(m*72/25.4).toFixed(3);
+  w('%PDF-1.4\n%FBW'+JSON.stringify({v:1,...K,cards:S.fr.length})+'\n');obj(1,()=>w('<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>'));
+  obj(2,()=>w(`<</Type/Pages/Count ${P.length}/Kids[${P.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`));
+  P.forEach((g,i)=>{const n=3+i*3,b=g.b,s=`q ${pt(g.w)} 0 0 ${pt(g.h)} 0 0 cm /I Do Q`;
+    obj(n,()=>w(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pt(g.w)} ${pt(g.h)}]/Resources<</XObject<</I ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`));
+    obj(n+1,()=>w(`<</Length ${s.length}>>stream\n${s}\nendstream`));
+    obj(n+2,()=>{w(`<</Type/XObject/Subtype/Image/Width ${g.W}/Height ${g.H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>stream\n`);w(b);w('\nendstream')})});
+  const x=len,N=off.length;w(`xref\n0 ${N}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(out,{type:'application/pdf'});
+}
+const fname=()=>['動畫機',$('sid').value.trim().replace(/[^\p{L}\p{N}_-]+/gu,'-'),S.fr.length+'格'].filter(Boolean).join('_');
+const busy=async(b,f)=>{b.disabled=true;$('saved').hidden=false;$('saved').textContent='正在準備檔案…';await new Promise(r=>setTimeout(r,30));try{await f()}catch(e){$('saved').textContent='檔案太大，沒有做成功。請關掉其他分頁再試一次。'}b.disabled=false};
+const DP=11.811;                                 /* 每 mm 像素＝300 dpi */
+$('pdf').onclick=()=>busy($('pdf'),async()=>{const P=[];for(let k=0;k<pagesN();k++){const g=page(k,DP);P.push({w:g.w,h:g.h,W:g.c.width,H:g.c.height,b:bytes(g.c)});g.c.width=g.c.height=1;await new Promise(r=>setTimeout(r,0))}await save(fname()+'.pdf',makePdf(P),$('saved'))});
+$('jpg').onclick=()=>busy($('jpg'),async()=>{const i=clamp(S.sel,0,S.fr.length-1);await save(`${fname()}_第${i+1}張.jpg`,new Blob([bytes(card(i,DP))],{type:'image/jpeg'}),$('saved'))});
+
+/* ================= 老師 ================= */
+function spec(){K.mode=$('mode').value;K.n=clamp(Math.round(num('N'))||16,2,MAXF);K.w=clamp(num('iw')||85,30,190);K.h=clamp(num('ih')||85,30,260);K.b=clamp(num('bd'),0,40);
+  $('bdL').textContent=K.mode==='s'?'中間白邊 mm':'左邊裝訂 mm';const L=layout();$('spec').textContent=L.n?`圖卡 ${cardW()} × ${cardH()} mm，一張 A4 可以排 ${L.n} 張，每位學生 ${Math.ceil(K.n/L.n)} 張紙。${K.mode==='s'?`對折後高 ${+(cardH()/2).toFixed(2)} mm。`:''}`:'圖卡比 A4 大，請縮小尺寸。';
+  $('url').value=location.href.split('#')[0]+`#k-${K.n}-${K.w}-${K.h}-${K.b}-${K.mode}`;labels();if(S.sample){S.fr=demo(K.n);S.pos=0;S.sel=0}dirty();disc()}
+$('cpu').onclick=async()=>{try{await navigator.clipboard.writeText($('url').value);$('cpm').textContent='已複製，貼到 Classroom 就可以。'}catch(e){$('url').select();$('cpm').textContent='網址已選取，請按 Ctrl＋C 複製。'}};
+function dcalc(){const q={D:num('D'),R:num('R'),h:num('hd'),w:Math.max(num('wd'),num('hd')),c:num('cd'),e:num('eg'),k:num('kf'),n:K.n};q.sp=2*q.R*Math.sin(Math.PI/q.n);q.gap=q.sp-q.w;q.edge=q.D/2-q.R-q.h/2;q.inn=q.R-q.h/2-q.c/2;q.web=q.sp-q.h;
+  const t=(q.w+.5)/(2*q.R);q.max=t<1&&t>0?Math.floor(Math.PI/Math.asin(t)):0;q.sw=2*(q.R+(K.mode==='s'?cardH()/2:0));
+  q.Rm=Math.max((q.w+.5)/(2*Math.sin(Math.PI/q.n)),(q.h+2)/(2*Math.sin(Math.PI/q.n)),q.c/2+q.h/2+q.e);q.bad=[];
+  if(q.gap<.5)q.bad.push(`軸太擠，包紙後會互相卡住。這個半徑最多 ${q.max} 軸。`);if(q.web<2)q.bad.push('軸孔之間的木頭不到 2 mm，容易斷。');if(q.edge<q.e-1e-6)q.bad.push(`軸孔離盤邊只有 ${q.edge.toFixed(1)} mm。`);if(q.inn<q.e-1e-6)q.bad.push(`軸孔離中心孔只有 ${q.inn.toFixed(1)} mm。`);if(q.h<=q.k||q.c<=q.k)q.bad.push('孔比切縫還小，切不出來。');return q}
+function disc(){const q=dcalc();$('dW').hidden=!q.bad.length;$('dW').textContent=q.bad.join('');const r=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`,m=v=>v.toFixed(2)+' mm';
+  $('dT').innerHTML=r('每一軸的角度',(360/q.n).toFixed(2)+'°')+r('相鄰兩軸的中心距離',m(q.sp))+r('包紙後兩軸的空隙',m(q.gap))+r('軸孔到盤邊',m(q.edge))+r('軸孔到中心孔',m(q.inn))+r('這個半徑最多可裝',q.max+' 軸')+(K.mode==='s'?r('圖卡轉一圈需要的直徑',m(q.sw)):'');
+  const c=$('dcv'),x=c.getContext('2d'),W=c.width,H=c.height;mat(x,W,H);const z=Math.min(400/(Math.max(q.sw,q.D)/2||1),20),cx=W/2,cy=H/2,o=(R,f,s,w=3)=>{x.beginPath();x.arc(cx,cy,Math.max(.1,R*z),0,7);if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=w;x.stroke()}};
+  x.setLineDash([10,10]);o(q.sw/2,0,'#ffffff88',2);x.setLineDash([]);o(q.D/2,'#d8ad72','#5b3714',4);x.setLineDash([6,8]);o(q.R,0,'#8a5a26',2);x.setLineDash([]);
+  if(K.mode==='s'){x.strokeStyle='#ffffffb0';x.lineWidth=Math.max(1.5,Math.min(5,q.w*z*.25));for(let i=0;i<q.n;i++){const a=i/q.n*2*Math.PI-Math.PI/2;x.beginPath();x.moveTo(cx+Math.cos(a)*q.R*z,cy+Math.sin(a)*q.R*z);x.lineTo(cx+Math.cos(a)*q.sw/2*z,cy+Math.sin(a)*q.sw/2*z);x.stroke()}}
+  for(let i=0;i<q.n;i++){const a=i/q.n*2*Math.PI-Math.PI/2;for(const[d,f]of[[q.w,'#ffffff66'],[q.h,'#fff']]){x.beginPath();x.arc(cx+Math.cos(a)*q.R*z,cy+Math.sin(a)*q.R*z,Math.max(1,d/2*z),0,7);x.fillStyle=f;x.fill();if(f==='#fff'){x.strokeStyle='#5b3714';x.lineWidth=1.5;x.stroke()}}}
+  o(q.c/2,'#2f6fb0','#123a63',3)}
+$('rBest').onclick=()=>{const q=dcalc(),R=Math.ceil(q.Rm*2)/2;$('R').value=R;$('D').value=Math.ceil(2*(R+q.h/2+q.e)*2)/2;disc()};
+function dsvg(){const q=dcalc(),n=clamp(Math.round(num('nD')),1,12),W=num('bL'),H=num('bW'),m=5,g=3,d=q.D+q.k,c=Math.floor((W-2*m+g+1e-6)/(d+g)),r=Math.floor((H-2*m+g+1e-6)/(d+g));if(c*r<n)return{err:`這塊板子最多放 ${Math.max(0,c*r)} 片。`};if(q.bad.length)return{err:q.bad.join('')};
+  const f=v=>+v.toFixed(3),C=(x,y,R)=>`<circle cx="${f(x)}" cy="${f(y)}" r="${f(R)}"/>`;let cut='',eng='';
+  for(let i=0;i<n;i++){const x=m+d/2+i%c*(d+g),y=m+d/2+Math.floor(i/c)*(d+g);for(let k=0;k<q.n;k++){const a=k/q.n*2*Math.PI-Math.PI/2;cut+=C(x+q.R*Math.cos(a),y+q.R*Math.sin(a),(q.h-q.k)/2)}cut+=C(x,y,(q.c-q.k)/2)+C(x,y,d/2);const s=q.c/2+1,e=Math.min(s+8,q.R-q.h/2-1);if(e>s)eng+=`<line x1="${f(x)}" y1="${f(y-s)}" x2="${f(x)}" y2="${f(y-e)}"/>`}
+  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}"><g id="engrave" fill="none" stroke="#000000" stroke-width="0.1">${eng}</g><g id="cut" fill="none" stroke="#ff0000" stroke-width="0.1">${cut}</g></svg>`}}
+$('dSvg').onclick=()=>{const o=dsvg();if(o.err){$('dS').hidden=false;$('dS').textContent=o.err;return}save(`動畫機轉盤_${K.n}軸_直徑${num('D')}.svg`,new Blob([o.svg],{type:'image/svg+xml'}),$('dS'))};
+let tm=0;$('tf').addEventListener('input',e=>{clearTimeout(tm);const a=['mode','N','iw','ih','bd'].includes(e.target.id)?spec:disc;tm=setTimeout(a,250)});
+$('mode').addEventListener('change',()=>{const f=$('mode').value==='f';$('bd').value=15;if(f){$('iw').value=85;$('ih').value=85}});
+
+function who(t){$('student').hidden=t;$('teacher').hidden=!t;$('tabS').setAttribute('aria-selected',!t);$('tabT').setAttribute('aria-selected',t);if(t){run(false);spec()}else{step(S.step)}}
+$('tabS').onclick=()=>who(false);$('tabT').onclick=()=>who(true);
+function route(){const m=location.hash.match(/^#k-(\d+)-([\d.]+)-([\d.]+)-([\d.]+)-(s|f)$/);if(m){$('N').value=clamp(+m[1],2,MAXF);$('iw').value=m[2];$('ih').value=m[3];$('bd').value=m[4];$('mode').value=m[5]}spec();who(location.hash==='#disc')}
+addEventListener('hashchange',route);
+srcTab('vid');press('[data-only]',b=>b.dataset.only==='0');route();run(!calm&&$('teacher').hidden);
+window.FBW={S,K,card,page,layout,measure,dcalc,dsvg,demo,step,rectOf,draw,cc,run};
+}
+</script>
+</body>
+</html>
