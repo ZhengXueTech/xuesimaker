@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<!-- 燈光畫工作台 v2　新北市立中正國中何政學教師　CC BY-NC-SA 4.0 -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>燈光畫工作台</title>
+<meta name="claude:search" content="燈光畫（光影畫）製作工具。學生放入圖片，調整線稿層與彩色層，在線稿加黑白文字，或在彩色層加開燈才出現的彩色文字，用開關燈預覽效果，自我檢查後下載 A5 對折 PDF。老師選盒子大小、開窗形狀和外觀，輸入木板的長、寬、厚，產生卡榫自動調整的雷切 SVG。畫面是暗室裡的木盒，右側是步驟面板。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@900&display=swap">
+<style>
+:root{color-scheme:light;--room:#2c1b2f;--room2:#3d2741;--paper:#fff;--ink:#241627;--dim:#6b5a6e;--line:#e2d8e4;--soft:#f6f1f7;--hot:#d9441c;--wood:#d9a868}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--room);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.3;font-weight:900}h3{font-size:16px;font-weight:700}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:700;cursor:pointer}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.go{background:var(--hot);border-color:var(--hot);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ff9b73;outline-offset:2px}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid #b9a9bd;border-radius:8px;background:#fff}
+input[type=range]{width:100%;height:32px;accent-color:var(--hot);margin:0}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot);flex:none;margin:2px 0 0}
+.dim{color:var(--dim);font-size:14px}.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 auto}
+.f{display:grid;gap:4px}.f>span{display:flex;justify-content:space-between;font-weight:700;font-size:15px}.f output{font-weight:400;color:var(--dim)}
+.tick{display:flex;gap:10px;align-items:flex-start}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding:14px max(20px,2.5vw);color:#fff}
+header h1{font-size:28px;font-weight:900;line-height:1.1}
+header button{background:transparent;color:#fff;border-color:#ffffff55}
+header button[aria-selected=true]{background:#fff;color:var(--ink);border-color:#fff}
+</style>
+<header>
+  <h1>燈光畫工作台</h1>
+  <div class="row" role="tablist" aria-label="使用者">
+    <button id="tabS" role="tab" aria-selected="true">學生：做畫</button>
+    <button id="tabT" role="tab" aria-selected="false">老師：做盒子</button>
+  </div>
+</header>
+
+<style>
+#student{display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:calc(100vh - 74px)}
+#stage{padding:4px max(20px,2.5vw) 24px;display:grid;gap:10px;align-content:start;color:#fff;position:sticky;top:0;align-self:start}
+#stage canvas{display:block;width:100%;max-height:74vh;object-fit:contain}
+#stage button{background:var(--room2);color:#fff;border-color:#ffffff40}
+#stage button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#stage .dim{color:#dccbe0}
+#lamp{min-width:120px}
+#stage #lamp[aria-pressed=true]{background:#ffd98a;color:#3b2200;border-color:#ffd98a}
+#panel{background:var(--paper);display:flex;flex-direction:column}
+#steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line)}
+#steps button{border:0;border-radius:0;padding:8px 2px;font-size:15px;min-height:52px}
+#steps button[aria-selected=true]{background:var(--hot);color:#fff}
+#panel section{padding:22px 24px 28px;display:grid;gap:16px;align-content:start}
+#chk li{list-style:none;padding:12px 0;border-top:1px solid var(--line);display:grid;gap:4px}
+#chk ul,#chk{margin:0;padding:0}
+#chk b{display:flex;justify-content:space-between;gap:10px}
+#chk .ok{color:#1f6b45}#chk .see{color:var(--hot)}
+#chk li button{justify-self:start}
+.msg{background:var(--soft);border-radius:8px;padding:12px 14px;font-size:15px}
+#sw{display:flex;flex-wrap:wrap;gap:8px}#sw button{width:44px;padding:0;border:1px solid #8d7a92}#sw button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:900px){#student{grid-template-columns:minmax(0,1fr)}#stage{position:static}#stage canvas{max-height:56vh}#panel section{padding:20px 20px 28px}}
+</style>
+<main id="student">
+  <div id="stage">
+    <canvas id="cv" width="1500" height="1100" aria-label="燈光畫盒子預覽"></canvas>
+    <div class="row" id="views">
+      <button data-view="line" aria-pressed="false">線稿層</button>
+      <button data-view="color" aria-pressed="false">彩色層</button>
+      <button data-view="light" aria-pressed="true">裝進盒子</button>
+      <button id="lamp" aria-pressed="true">關燈</button>
+    </div>
+    <div class="row" id="tools" hidden>
+      <button data-tool="move" aria-pressed="true">移動圖片</button>
+      <button data-tool="erase" aria-pressed="false">橡皮擦</button>
+      <button data-tool="text" aria-pressed="false">文字</button>
+      <button id="undo">復原</button>
+      <button id="redo">重做</button>
+      <button id="wipe">清除擦拭</button>
+    </div>
+    <p class="dim" id="stageNote">目前是示範圖。到「圖片」放入自己的作品。</p>
+  </div>
+
+  <div id="panel">
+    <div id="steps" role="tablist" aria-label="步驟">
+      <button role="tab" data-step="idea" aria-selected="false">主題</button>
+      <button role="tab" data-step="pic" aria-selected="true">圖片</button>
+      <button role="tab" data-step="line" aria-selected="false">線稿</button>
+      <button role="tab" data-step="color" aria-selected="false">彩色</button>
+      <button role="tab" data-step="check" aria-selected="false">檢查</button>
+      <button role="tab" data-step="print" aria-selected="false">列印</button>
+    </div>
+
+    <section id="p-idea" hidden>
+      <h2>先想好：開燈後要出現什麼？</h2>
+      <p>沒開燈時只看得到線稿，開燈後彩色才透出來。主角放在線稿，驚喜留給背景，效果最好。</p>
+      <label class="f"><span>主角</span><input type="text" id="who" placeholder="例如：一隻天鵝"></label>
+      <label class="f"><span>開燈後出現的背景</span><input type="text" id="bg" placeholder="例如：月亮和星空"></label>
+      <label class="f"><span>類別</span><select id="cat"></select></label>
+      <button class="go" id="mk">產生提示詞</button>
+      <div id="promptBox" hidden style="display:grid;gap:10px">
+        <label class="f"><span>提示詞</span><textarea id="prompt" rows="11"></textarea></label>
+        <button id="copy">複製提示詞</button>
+        <p class="dim" id="copied" role="status"></p>
+      </div>
+    </section>
+
+    <section id="p-pic">
+      <h2>放入圖片，決定位置</h2>
+      <label class="f"><span>選擇圖片</span><input type="file" id="file" accept="image/*"></label>
+      <div class="row" id="orient">
+        <button data-o="land" aria-pressed="true">橫式</button>
+        <button data-o="port" aria-pressed="false">直式</button>
+      </div>
+      <label class="f"><span>縮放 <output id="zoomV"></output></span><input type="range" id="zoom" min="100" max="300" value="100"></label>
+      <p class="dim">直接在左邊的畫面拖曳，就能移動圖片。重要的內容請留在虛線裡面，盒子的邊框會遮住外圍。</p>
+      <label class="f"><span>尺寸</span><select id="size"></select></label>
+      <p class="msg" id="err" role="alert" hidden></p>
+    </section>
+
+    <section id="p-line" hidden>
+      <h2>調整線稿</h2>
+      <div id="tBox" style="display:grid;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line)">
+        <button id="addT">加一段文字</button>
+        <p class="dim" id="tHint" hidden>點一下畫面上的文字，就能修改或移動。</p>
+        <div id="tEd" hidden style="display:grid;gap:12px">
+          <label class="f"><span>文字內容</span><textarea id="tV" rows="2" maxlength="120"></textarea></label>
+          <div class="row" id="tC"><button data-c="k" aria-pressed="true">黑字</button><button data-c="w" aria-pressed="false">白字</button></div>
+          <div id="tP" hidden><div id="sw"></div><label class="f" style="margin-top:8px"><span>自己選顏色</span><input type="color" id="tX" value="#ffffff" style="width:100%;height:44px;padding:4px;border:1px solid #b9a9bd;border-radius:8px;background:#fff"></label></div>
+          <label class="tick"><input type="checkbox" id="tO"><span id="tOl">加白色外框</span></label>
+          <label class="f"><span>大小 <output id="tSv"></output></span><input type="range" id="tS" min="4" max="60" step="0.5"></label>
+          <label class="f"><span>字體</span><select id="tF"><option value="sans">黑體</option><option value="serif">明體</option><option value="kai">楷體</option></select></label>
+          <label class="tick"><input type="checkbox" id="tD"><span>直排</span></label>
+          <div class="row"><button id="tMid">左右置中</button><button id="tCopy">複製一份</button><button id="tLay">移到彩色層</button><button id="tDel">刪除文字</button></div>
+          <p class="dim">拖曳文字框可以移動，拉右下角的圓點可以放大縮小。方向鍵每次移動 1 mm。</p>
+        </div>
+      </div>
+      <div class="row" id="mode">
+        <button data-m="sketch" aria-pressed="true">細緻線稿</button>
+        <button data-m="block" aria-pressed="false">塊面陰影</button>
+      </div>
+      <div id="skP" style="display:grid;gap:14px">
+        <label class="f"><span>線條粗細 <output id="radiusV"></output></span><input type="range" id="radius" min="1" max="40" value="6"></label>
+        <label class="f"><span>線條深淺 <output id="powerV"></output></span><input type="range" id="power" min="0.5" max="4" step="0.1" value="1.6"></label>
+        <label class="f"><span>清掉淡淡的灰 <output id="cleanV"></output></span><input type="range" id="clean" min="0" max="100" value="12"></label>
+      </div>
+      <label class="f" id="blP" hidden><span>黑白分界 <output id="cutV"></output></span><input type="range" id="cut" min="0" max="255" value="118"></label>
+      <label class="f"><span>去除小碎點 <output id="speckV"></output></span><input type="range" id="speck" min="0" max="30" value="5"></label>
+      <label class="f"><span>橡皮擦大小 <output id="brushV"></output></span><input type="range" id="brush" min="1" max="30" value="6"></label>
+      <label class="tick"><input type="checkbox" id="inv"><span>黑底白線</span></label>
+      <p class="dim">擦掉的地方會一直保留，之後再動滑桿也不會消失。</p>
+    </section>
+
+    <section id="p-color" hidden>
+      <h2>調整彩色層</h2>
+      <p>光會先穿過彩色層再穿過線稿，所以彩色要比平常鮮豔、亮一點。</p>
+      <label class="f"><span>鮮豔 <output id="satV"></output></span><input type="range" id="sat" min="100" max="250" value="130"></label>
+      <label class="f"><span>亮度 <output id="briV"></output></span><input type="range" id="bri" min="100" max="200" value="110"></label>
+      <button id="seeLight">開燈看看效果</button>
+    </section>
+
+    <section id="p-check" hidden>
+      <h2>交件前自我檢查</h2>
+      <p class="dim">這些是提醒，不是分數。如果是刻意的設計，可以不改。</p>
+      <div id="chk"></div>
+      <div style="display:grid;gap:12px" id="self">
+        <h3>自己看過再打勾</h3>
+        <label class="tick"><input type="checkbox" id="k1"><span>關燈時看得出主角是什麼</span></label>
+        <label class="tick"><input type="checkbox" id="k2"><span>開燈後有出現新的東西或氣氛</span></label>
+        <label class="tick"><input type="checkbox" id="k3"><span>主角和文字沒有被邊框切到</span></label>
+        <label class="tick"><input type="checkbox" id="k4"><span>圖片是自己做的，或是可以使用的</span></label>
+      </div>
+    </section>
+
+    <section id="p-print" hidden>
+      <h2>下載，列印，對折</h2>
+      <label class="f"><span>班級座號（不用寫姓名）</span><input type="text" id="sid" placeholder="例如：901-12" maxlength="16"></label>
+      <div class="row" id="foldRow">
+        <button data-f="1" aria-pressed="true">對折（建議）</button>
+        <button data-f="0" aria-pressed="false">剪開</button>
+      </div>
+      <button class="go" id="pdf">下載 A4 列印檔（PDF）</button>
+      <button id="jpg">下載 JPG 對照圖</button>
+      <p class="msg" id="saved" role="status" hidden></p>
+      <h3>列印後怎麼做</h3>
+      <ol id="how" style="margin:0;padding-left:1.4em;display:grid;gap:6px"></ol>
+      <canvas id="sheet" width="420" height="594" style="width:min(100%,260px);border:1px solid var(--line)" aria-label="列印頁預覽"></canvas>
+    </section>
+  </div>
+</main>
+
+<style>
+#teacher{background:#fff;padding:28px max(20px,2.5vw) 48px;display:grid;grid-template-columns:360px minmax(0,1fr);gap:28px 40px;align-items:start}
+#teacher form{display:grid;gap:22px}
+#teacher fieldset{border:0;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#teacher legend{font-weight:900;font-size:18px;padding:0 0 8px}
+#teacher fieldset .f>span{font-size:14px}
+.w{grid-column:1/-1}
+#sum{display:flex;flex-wrap:wrap;gap:8px 36px}
+#sum div{display:grid}#sum strong{font-size:34px;line-height:1.15;font-weight:900}#sum span{font-size:14px;color:var(--dim)}
+#boards{display:grid;gap:20px}#boards svg{display:block;width:100%;height:auto;background:var(--wood);border-radius:3px}
+#cross{width:100%;height:auto;display:block;max-width:620px}
+.warn{background:#fdeae4;color:#7c230a}
+@media(max-width:900px){#teacher{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="teacher" hidden>
+  <form id="tf" onsubmit="return false">
+    <fieldset><legend>盒子大小</legend>
+      <label class="f w"><span>尺寸</span><select id="bs"></select></label>
+      <label class="f"><span>開窗寬</span><input type="number" id="ww" value="190" min="50" max="277" step="1"></label>
+      <label class="f"><span>開窗高</span><input type="number" id="wh" value="128" min="40" max="277" step="1"></label>
+      <label class="f"><span>燈的空間</span><input type="number" id="sp" value="12" step="1" min="8" max="60"></label>
+      <button type="button" class="w" id="big">算出這塊板子能做的最大盒子</button>
+      <p class="dim w" id="lk"></p>
+    </fieldset>
+    <fieldset><legend>外觀</legend>
+      <label class="f" style="grid-column:span 2"><span>開窗形狀</span><select id="shp"><option value="rect">長方形</option><option value="round">圓角</option><option value="arch">拱門</option><option value="pill">膠囊</option><option value="oval">橢圓</option></select></label>
+      <label class="f"><span>木色預覽</span><select id="wd"><option value="nat">原木</option><option value="wal">胡桃</option><option value="white">白</option><option value="black">黑</option></select></label>
+      <label class="tick w"><input type="checkbox" id="deco"><span>加一片裝飾面板，蓋住正面的卡榫（用白膠貼）</span></label>
+      <label class="f"><span>面板外伸</span><input type="number" id="ov" value="4" min="0" max="30" step="0.5"></label>
+      <label class="f"><span>面板圓角</span><input type="number" id="rad" value="10" min="0" max="60" step="1"></label>
+      <label class="tick w"><input type="checkbox" id="feet" checked><span>加兩片腳架，盒子才站得穩</span></label>
+      <label class="f"><span>後仰角度</span><input type="number" id="ti" value="10" min="0" max="20" step="1"></label>
+      <p class="dim" style="grid-column:span 2;align-self:end">0 是直立。10 度適合放在桌上看。</p>
+    </fieldset>
+    <fieldset><legend>機台和木板</legend>
+      <label class="f w"><span>雷切機可切範圍</span><select id="mc"><option value="600x450">多數機型 60 × 45 cm</option><option value="900x600">本校 90 × 60 cm</option></select></label>
+      <label class="f w"><span>木板</span><select id="bd"><option value="600x400">市售常見 60 × 40 cm</option><option value="600x450">60 × 45 cm</option><option value="900x600">90 × 60 cm</option><option value="">自己量（下面填）</option></select></label>
+      <label class="f"><span>長 mm</span><input type="number" id="bL" value="600" step="1"></label>
+      <label class="f"><span>寬 mm</span><input type="number" id="bW" value="400" step="1"></label>
+      <label class="f"><span>留邊 mm</span><input type="number" id="bM" value="5" step="0.5" min="0"></label>
+      <label class="f"><span>厚度 1</span><input type="number" id="t1" value="3" step="0.05"></label>
+      <label class="f"><span>厚度 2</span><input type="number" id="t2" value="3" step="0.05"></label>
+      <label class="f"><span>厚度 3</span><input type="number" id="t3" value="3" step="0.05"></label>
+      <p class="dim w">用游標卡尺在三個不同位置量厚度，程式取平均。</p>
+      <label class="f"><span>要做幾盒</span><input type="number" id="nB" value="2" min="1" max="40"></label>
+      <label class="f"><span>零件間距</span><input type="number" id="gp" value="1" step="0.5" min="0.5"></label>
+    </fieldset>
+    <fieldset><legend>卡榫與組裝</legend>
+      <label class="f"><span>四角格數</span><select id="fg"><option value="0">自動</option><option>3</option><option>5</option><option>7</option></select></label>
+      <label class="f"><span>長邊卡榫</span><select id="nl"><option value="0">自動</option><option>1</option><option>2</option><option>3</option></select></label>
+      <label class="f"><span>短邊卡榫</span><select id="ns"><option value="0">自動</option><option>1</option><option>2</option><option>3</option></select></label>
+      <label class="f"><span>切縫 mm</span><input type="number" id="kf" value="0.3" step="0.01" min="0"></label>
+      <label class="f" style="grid-column:span 2"><span>試片最剛好的是</span><select id="pr"></select></label>
+      <label class="f w"><span>試片舌片實際寬度（量完再填）</span><input type="number" id="tg" step="0.01" placeholder="應該是 20.00"></label>
+      <button type="button" class="w" id="dTest">下載試片 SVG</button>
+      <p class="dim w">換板子或改功率、速度時，先從同一塊板切試片。小方孔 1 到 5 個代表第幾格。</p>
+      <label class="tick w"><input type="checkbox" id="mj" checked><span>微連接：留一點不切斷，零件不會掉下去或翹起來</span></label>
+      <label class="f"><span>每處留 mm</span><input type="number" id="mw" value="0.6" step="0.1" min="0.2" max="2"></label>
+    </fieldset>
+    <fieldset><legend>背板</legend>
+      <label class="f w"><span>刻座號（不填就不刻）</span><textarea id="ids" rows="3" placeholder="901-01~901-06&#10;或一行一個號碼"></textarea></label>
+      <p class="dim w" id="idn">每盒刻一個，盒數會跟著號碼數量改。請用座號，不要用姓名。</p>
+      <label class="f w"><span>出線孔讓什麼通過</span><select id="hp"><option value="3x8">電線（3 × 8）</option><option value="13x7">Type-C 插頭（約 13 × 7）</option><option value="17x9">USB-A 插頭（約 17 × 9）</option><option value="">自己填</option></select></label>
+      <label class="f"><span>孔寬</span><input type="number" id="hw" value="3" step="0.5" min="1"></label>
+      <label class="f"><span>孔高</span><input type="number" id="hh" value="8" step="0.5" min="1"></label>
+      <p class="dim w">插頭外殼大小不一，請先量自己的插頭。</p>
+    </fieldset>
+    <fieldset><legend>壓克力片</legend>
+      <label class="f"><span>厚度 mm</span><input type="number" id="ac" value="3" step="0.1" min="0"></label>
+      <label class="f"><span>板長 mm</span><input type="number" id="aL" value="600"></label>
+      <label class="f"><span>板寬 mm</span><input type="number" id="aW" value="450"></label>
+      <button type="button" class="w" id="dAc">下載壓克力 SVG</button>
+      <p class="dim w" id="acN"></p>
+    </fieldset>
+  </form>
+  <div style="display:grid;gap:22px">
+    <canvas id="iso" width="1500" height="900" style="width:100%;height:auto;background:var(--room);border-radius:8px" aria-label="盒子完成預覽"></canvas>
+    <div id="sum"></div>
+    <p id="jn"></p>
+    <p class="msg warn" id="tw" role="alert" hidden></p>
+    <div class="row"><button class="go" id="dBox" style="flex:0 1 auto">下載盒子 SVG</button></div>
+    <p class="msg" id="tsaved" role="status" hidden></p>
+    <div id="boards"></div>
+    <h2>盒子側面的層次</h2>
+    <svg id="cross" viewBox="0 0 620 180" role="img" aria-label="盒子側面剖面"></svg>
+    <p class="dim">匯入 LaserMaker 後，先核對圖形總寬和總高是否與上方數字相同，再開始切。小零件排在開窗的廢料裡，請把刻字和內孔設成先做，外框最後切。紅線是切割，黑線是背板的座號，請設成雕刻。</p>
+  </div>
+</main>
+
+<style>footer{padding:18px max(20px,2.5vw);color:#dccbe0;font-size:14px}</style>
+<footer>新北市立中正國中何政學教師　CC BY-NC-SA 4.0　圖片只在你的裝置上處理，不會上傳。</footer>
+
+<script>
+'use strict';
+{
+const $=i=>document.getElementById(i), all=q=>[...document.querySelectorAll(q)];
+const mkC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const g2=c=>c.getContext('2d',{willReadFrequently:true});
+
+/* ---------- 存檔：獨立網頁用下載連結，Claude 頁面用 downloads ---------- */
+let dl=null;
+if(window.claude&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{});
+async function save(name,blob,box){
+  box.hidden=false;box.textContent='正在準備檔案…';
+  try{
+    if(window.claude&&claude.use){
+      dl=dl||await claude.use('downloads');
+      if(!dl)throw 0;
+      await dl.save({filename:name,data:blob});
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);
+    }
+    box.textContent='已送出下載：'+name;
+  }catch(e){box.textContent='檔案沒有存成功，請再按一次；如果仍然不行，換用 Chrome 或 Edge 開啟。'}
+}
+
+/* ================= 學生 ================= */
+/* 尺寸單位 mm。art＝印出來的圖，win＝看得到的範圍（橫式） */
+const SIZES={
+ a5:{n:'A5 燈光畫盒（210 × 148）',art:[196,134],win:[190,128]},
+ p6:{n:'6 吋相框（152 × 102）',art:[152,102],win:[146,96]},
+ p7:{n:'7 吋相框（178 × 127）',art:[178,127],win:[172,121]},
+ sq:{n:'正方形（127 × 127）',art:[127,127],win:[121,121]},
+ a4:{n:'A4 相框（印成兩張）',art:[283,196],win:[277,190],two:1}};
+const custom=(w,h)=>{SIZES.cu={n:`老師指定（開窗 ${w} × ${h}）`,art:[w+6,h+6],win:[w,h],two:w+20>210||h+20>148};sizeOpts()};
+const sizeOpts=()=>{const v=S.size;$('size').innerHTML=Object.entries(SIZES).map(([k,z])=>`<option value="${k}">${z.n}</option>`).join('');$('size').value=v};
+const S={shape:'rect',wood:'nat',size:'a5',o:'land',fold:true,zoom:1,px:0,py:0,mode:'sketch',view:'light',tool:'move',lamp:1,t:1,strokes:[],own:false};
+S.texts=[];S.sel=0;
+let hist=[],fut=[];sizeOpts();
+const flip=a=>S.o==='port'?[a[1],a[0]]:a;
+const art=()=>flip(SIZES[S.size].art), win=()=>flip(SIZES[S.size].win);
+const ppm=()=>SIZES[S.size].two?7:10;             /* 每 mm 幾個像素 */
+let src=null, crop=mkC(10,10), base=mkC(10,10), line=mkC(10,10), color=mkC(10,10), tint=mkC(10,10);
+
+function sample(){                              /* 示範圖：燈塔，月亮和極光藏在彩色層 */
+  const c=mkC(1960,1340),x=c.getContext('2d');let g=x.createLinearGradient(0,0,0,1340);
+  g.addColorStop(0,'#27336f');g.addColorStop(.45,'#7a5aa6');g.addColorStop(.72,'#f2a27c');g.addColorStop(1,'#e8806a');x.fillStyle=g;x.fillRect(0,0,1960,1340);
+  const glow=(a,b,r,col)=>{const q=x.createRadialGradient(a,b,0,a,b,r);q.addColorStop(0,col);q.addColorStop(1,col.slice(0,7)+'00');x.fillStyle=q;x.fillRect(0,0,1960,1340)};
+  glow(560,390,420,'#fff3c4ff');glow(1000,160,620,'#57e0c088');glow(250,120,520,'#e07ae077');
+  g=x.createLinearGradient(0,900,0,1340);g.addColorStop(0,'#5a86c900');g.addColorStop(1,'#1e3f86');x.fillStyle=g;x.fillRect(0,820,1960,520);
+  x.lineWidth=7;x.strokeStyle='#1c1530';x.lineJoin='round';
+  const poly=(p,f)=>{x.beginPath();p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fillStyle=f;x.fill();x.stroke()};
+  x.beginPath();x.moveTo(980,1340);x.bezierCurveTo(1040,1130,1120,1060,1230,1010);x.bezierCurveTo(1380,960,1620,960,1700,1010);x.bezierCurveTo(1800,1060,1860,1160,1960,1190);x.lineTo(1960,1340);x.closePath();x.fillStyle='#6d5a7a';x.fill();x.stroke();
+  poly([[1385,990],[1430,420],[1570,420],[1615,990]],'#fbf3e8');
+  [[520,640],[760,880]].forEach(([a,b])=>{const e=y=>1385+(990-y)*45/570,f=y=>1615-(990-y)*45/570;poly([[e(b),b],[e(a),a],[f(a),a],[f(b),b]],'#d6452f')});
+  poly([[1395,420],[1395,385],[1605,385],[1605,420]],'#3b3350');poly([[1440,385],[1440,280],[1560,280],[1560,385]],'#ffe28a');
+  poly([[1415,280],[1500,190],[1585,280]],'#b93424');x.beginPath();x.moveTo(1500,280);x.lineTo(1500,385);x.moveTo(1500,190);x.lineTo(1500,150);x.stroke();
+  poly([[1640,1000],[1640,880],[1810,880],[1810,1040]],'#f0dcc0');poly([[1615,885],[1725,790],[1835,885]],'#5c7f8f');poly([[1690,1010],[1690,930],[1740,930],[1740,1018]],'#8a4b2c');
+  x.lineWidth=6;x.beginPath();x.moveTo(330,1120);x.quadraticCurveTo(470,1200,640,1120);x.lineTo(600,1190);x.quadraticCurveTo(470,1240,370,1190);x.closePath();x.fillStyle='#a5532f';x.fill();x.stroke();
+  poly([[480,1130],[480,900],[640,1090]],'#fff8ec');poly([[465,1110],[465,960],[370,1090]],'#f5d9b8');
+  return c;
+}
+function place(){                               /* 原圖→畫面的縮放與位移，永遠蓋滿 */
+  const [w,h]=art(),p=ppm(),W=w*p,H=h*p,s=Math.max(W/src.width,H/src.height)*S.zoom;
+  const mx=(src.width*s-W)/2,my=(src.height*s-H)/2;
+  S.px=Math.max(-mx,Math.min(mx,S.px));S.py=Math.max(-my,Math.min(my,S.py));
+  return{W,H,s,x:-mx+S.px,y:-my+S.py};
+}
+function doCrop(){const q=place();if(crop.width!==q.W||crop.height!==q.H)for(const c of[crop,base,line,color,tint]){c.width=q.W;c.height=q.H}
+  const x=g2(crop);x.fillStyle='#fff';x.fillRect(0,0,q.W,q.H);x.imageSmoothingQuality='high';x.drawImage(src,q.x,q.y,src.width*q.s,src.height*q.s)}
+function blur(a,W,H,sig){                       /* 三次方框模糊≈高斯；不依賴瀏覽器濾鏡 */
+  let r=Math.max(1,Math.round((Math.sqrt(4*sig*sig+1)-1)/2)),b=new Float32Array(a.length),n=2*r+1;
+  for(let k=0;k<3;k++){
+    for(let y=0;y<H;y++){const o=y*W;let s=a[o]*r;for(let i=0;i<r;i++)s+=a[o+Math.min(i,W-1)];
+      for(let x=0;x<W;x++){s+=a[o+Math.min(x+r,W-1)];b[o+x]=s/n;s-=a[o+Math.max(x-r,0)]}
+      }
+    /* 直向：逐列累加，對快取較友善 */
+    const s=new Float32Array(W);for(let x=0;x<W;x++){s[x]=b[x]*r}
+    for(let i=0;i<r;i++){const o=Math.min(i,H-1)*W;for(let x=0;x<W;x++)s[x]+=b[o+x]}
+    for(let y=0;y<H;y++){const o=y*W,p=Math.min(y+r,H-1)*W,m=Math.max(y-r,0)*W;for(let x=0;x<W;x++){s[x]+=b[p+x];a[o+x]=s[x]/n;s[x]-=b[m+x]}}
+  }
+  return a;
+}
+function blobs(v,W,H,lim,each){                 /* 走訪每一塊相連的深色 */
+  const seen=new Uint8Array(W*H),st=new Int32Array(W*H);
+  for(let i=0;i<v.length;i++){if(seen[i]||v[i]>=lim)continue;let a=0,b=0;st[b++]=i;seen[i]=1;
+    while(a<b){const p=st[a++],x=p%W;for(let dy=-W;dy<=W;dy+=W)for(let dx=-1;dx<2;dx++){const q=p+dy+dx;if(x+dx<0||x+dx>=W||q<0||q>=v.length||seen[q]||v[q]>=lim)continue;seen[q]=1;st[b++]=q}}
+    each(st,b)}
+}
+const num=i=>+$(i).value;
+function doLine(){
+  const W=crop.width,H=crop.height,d=g2(crop).getImageData(0,0,W,H).data,N=W*H,g=new Float32Array(N),v=new Uint8ClampedArray(N);
+  for(let i=0;i<N;i++)g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  if(S.mode==='sketch'){const b=blur(g.slice(),W,H,num('radius')*ppm()/10),pw=num('power'),lim=255-num('clean');
+    for(let i=0;i<N;i++){const q=g[i]*255/Math.max(1,b[i]);v[i]=q>lim?255:255-(255-q)*pw}
+  }else{const c=num('cut');for(let i=0;i<N;i++)v[i]=g[i]<c?0:255}
+  const mm2=num('speck')*.02,px=mm2*ppm()**2;
+  if(px>0)blobs(v,W,H,225,(st,n)=>{if(n<px)for(let k=0;k<n;k++)v[st[k]]=255});
+  const im=g2(base).createImageData(W,H),o=im.data,inv=$('inv').checked;
+  for(let i=0;i<N;i++){const q=inv?255-v[i]:v[i];o[i*4]=o[i*4+1]=o[i*4+2]=q;o[i*4+3]=255}
+  g2(base).putImageData(im,0,0);
+}
+function stroke(x,s,q){x.save();x.setTransform(q.s,0,0,q.s,q.x,q.y);x.lineCap=x.lineJoin='round';x.lineWidth=s.w;x.strokeStyle=$('inv').checked?'#000':'#fff';
+  x.beginPath();x.moveTo(s.p[0][0],s.p[0][1]);if(s.p.length<2)x.lineTo(s.p[0][0]+.01,s.p[0][1]);for(const a of s.p)x.lineTo(a[0],a[1]);x.stroke();x.restore()}
+/* 文字：位置與大小都用 mm，移動圖片時文字不會跟著跑 */
+const TF={sans:'900 $ "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif',serif:'900 $ "Noto Serif TC","Songti TC","PMingLiU",serif',kai:'700 $ "LXGW WenKai TC","BiauKai","DFKai-SB",cursive'};
+const tfont=(t,px)=>TF[t.f].replace('$',px+'px'), mctx=mkC(8,8).getContext('2d'), rows=t=>(t.v||' ').split('\n').map(a=>a||' ');
+function tbox(t){                               /* 外框大小 mm */
+  mctx.font=tfont(t,100);const R=rows(t),k=t.s/100;let w,h;
+  if(t.d){w=R.length*1.25*t.s;h=Math.max(...R.map(a=>[...a].length))*1.08*t.s}
+  else{w=Math.max(...R.map(a=>mctx.measureText(a).width))*k;h=R.length*1.25*t.s}
+  return{w:w+t.s*.3,h:h+t.s*.1}}
+const ink3=t=>t.c==='k'?'#000000':t.c==='w'?'#ffffff':t.c, bright=h=>.299*parseInt(h.slice(1,3),16)+.587*parseInt(h.slice(3,5),16)+.114*parseInt(h.slice(5,7),16)>130;
+function drawText(x,t){
+  const p=ppm(),z=t.s*p,R=rows(t),[aw,ah]=art();t.x=Math.max(0,Math.min(aw,t.x));t.y=Math.max(0,Math.min(ah,t.y));
+  x.save();x.setTransform(1,0,0,1,t.x*p,t.y*p);x.font=tfont(t,z);x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=z*.2;
+  const put=[];R.forEach((a,i)=>{if(t.d){const c=[...a],n=Math.max(...R.map(q=>[...q].length)),u=((R.length-1)/2-i)*1.25*z;c.forEach((ch,j)=>put.push([ch,u,(j-(n-1)/2)*1.08*z]))}else put.push([a,0,(i-(R.length-1)/2)*1.25*z])});
+  if(t.o){x.strokeStyle=bright(ink3(t))?'#000':'#fff';put.forEach(a=>x.strokeText(...a))}
+  x.fillStyle=ink3(t);put.forEach(a=>x.fillText(...a));x.restore();
+}
+function doStrokes(){const x=g2(line),q=place();x.setTransform(1,0,0,1,0,0);x.drawImage(base,0,0);S.strokes.forEach(s=>stroke(x,s,q));S.texts.forEach(t=>{if(t.l==='line')drawText(x,t)});
+  $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;$('wipe').disabled=!S.strokes.length}
+function doColor(){                             /* 與 CSS saturate()、brightness() 同一套公式 */
+  const W=crop.width,H=crop.height,im=g2(crop).getImageData(0,0,W,H),d=im.data,s=num('sat')/100,b=num('bri')/100;
+  const lr=.213*(1-s),lg=.715*(1-s),lb=.072*(1-s);
+  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],u=d[i+2],k=lr*r+lg*g+lb*u;d[i]=Math.min(255,Math.max(0,k+s*r))*b;d[i+1]=Math.min(255,Math.max(0,k+s*g))*b;d[i+2]=Math.min(255,Math.max(0,k+s*u))*b}
+  g2(tint).putImageData(im,0,0);
+}
+function doTint(){const x=g2(color);x.setTransform(1,0,0,1,0,0);x.drawImage(tint,0,0);S.texts.forEach(t=>{if(t.l==='color')drawText(x,t)})}
+let lit=null;
+const WOOD={nat:['#e6bd83','#c08d4f','#8a5a26'],wal:['#8a5a3c','#5f3a24','#3a2114'],white:['#fbf8f3','#dcd5ca','#a89f92'],black:['#4a4448','#2b2629','#121012']};
+/* 四角可不同半徑的長方形；d 為向外擴的距離 */
+function rr(x,y,w,h,R,d=0){x-=d;y-=d;w+=2*d;h+=2*d;const c=[[x,y,1,1,180],[x+w,y,-1,1,270],[x+w,y+h,-1,-1,0],[x,y+h,1,-1,90]],P=[];
+  c.forEach(([a,b,u,v,t],i)=>{const q=Math.max(0,R[i]>0?R[i]+d:0);if(q<.05){P.push([a,b]);return}const n=Math.max(6,Math.ceil(q/1.2));for(let k=0;k<=n;k++){const z=(t+90*k/n)*Math.PI/180;P.push([a+u*q+q*Math.cos(z),b+v*q+q*Math.sin(z)])}});return P}
+function winShape(kind,x,y,w,h,d=0){
+  if(kind==='oval'){const n=120;return Array.from({length:n},(_,i)=>{const t=i/n*2*Math.PI;return[x+w/2+(w/2+d)*Math.cos(t),y+h/2+(h/2+d)*Math.sin(t)]})}
+  const m=Math.min(w,h),R=kind==='round'?Array(4).fill(m*.12):kind==='arch'?[m*.499,m*.499,0,0]:kind==='pill'?Array(4).fill(m*.499):[0,0,0,0];return rr(x,y,w,h,R,d)}
+const trace=(x,P)=>{x.beginPath();P.forEach((a,i)=>i?x.lineTo(a[0],a[1]):x.moveTo(a[0],a[1]));x.closePath()};
+function draw(){
+  const cv=$('cv'),x=cv.getContext('2d'),[aw,ah]=art(),[ww,wh]=win(),f=13.2,pad=16,W=ww+2*f+2*pad,H=wh+2*f+2*pad;
+  const k=Math.min(1600/W,1500/H);if(cv.width!==Math.round(W*k)||cv.height!==Math.round(H*k)){cv.width=Math.round(W*k);cv.height=Math.round(H*k)}
+  x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,W,H);
+  const L=S.view==='light',t=L?S.t:0;
+  if(t>0){x.save();x.translate(W/2,H/2);x.scale(1,H/W);const g=x.createRadialGradient(0,0,W*.2,0,0,W/2);g.addColorStop(0,`rgba(255,196,120,${.5*t})`);g.addColorStop(1,'rgba(255,196,120,0)');x.fillStyle=g;x.fillRect(-W/2,-W/2,W,W);x.restore()}
+  /* 木框 */
+  x.fillStyle='rgba(0,0,0,.35)';x.fillRect(pad+2,pad+4,ww+2*f,wh+2*f);
+  let g=x.createLinearGradient(0,pad,0,H-pad);g.addColorStop(0,WOOD[S.wood][0]);g.addColorStop(1,WOOD[S.wood][1]);x.fillStyle=g;x.fillRect(pad,pad,ww+2*f,wh+2*f);
+  x.save();x.beginPath();x.rect(pad,pad,ww+2*f,wh+2*f);x.clip();x.strokeStyle='rgba(120,72,28,.2)';x.lineWidth=.35;
+  for(let i=0;i<34;i++){const y=pad+i*(wh+2*f)/33;x.beginPath();x.moveTo(pad,y);x.bezierCurveTo(W*.3,y+Math.sin(i*1.7)*3,W*.65,y-Math.cos(i*2.3)*3,W-pad,y+Math.sin(i)*1.5);x.stroke()}x.restore();
+  /* 畫面 */
+  const ox=pad+f,oy=pad+f,ax=ox-(aw-ww)/2,ay=oy-(ah-wh)/2;
+  const shp=winShape(S.shape,ox,oy,ww,wh);x.save();trace(x,shp);x.clip();x.fillStyle='#fff';x.fillRect(ox,oy,ww,wh);
+  if(S.view==='color'||S.drag)x.drawImage(S.drag?crop:color,ax,ay,aw,ah);
+  else{
+    x.drawImage(line,ax,ay,aw,ah);
+    if(L){
+      x.globalAlpha=.05;x.drawImage(color,ax,ay,aw,ah);x.globalAlpha=1;
+      x.fillStyle=`rgba(64,44,60,${.26*(1-t)})`;x.fillRect(ox,oy,ww,wh);
+      if(t>0){lit=lit||mkC(8,8);const lw=Math.round(aw*k),lh=Math.round(ah*k);if(lit.width!==lw||lit.height!==lh){lit.width=lw;lit.height=lh}
+        const y=lit.getContext('2d');y.globalCompositeOperation='source-over';y.drawImage(color,0,0,lw,lh);
+        const r=y.createRadialGradient(lw/2,lh/2,lh*.2,lw/2,lh/2,lw*.62);r.addColorStop(0,'rgba(255,240,205,.2)');r.addColorStop(1,'rgba(60,20,30,.22)');y.fillStyle=r;y.fillRect(0,0,lw,lh);
+        y.globalCompositeOperation='multiply';y.drawImage(line,0,0,lw,lh);
+        x.globalAlpha=t;x.drawImage(lit,ax,ay,aw,ah);x.globalAlpha=1}
+    }
+  }
+  if(!L){x.setLineDash([3,2]);x.lineWidth=.6;x.strokeStyle='#d9441c';x.strokeRect(ox+7,oy+7,ww-14,wh-14);x.setLineDash([])}
+  x.restore();
+  x.lineWidth=.8;x.strokeStyle='rgba(80,44,12,.7)';trace(x,shp);x.stroke();
+  S.map={k,ax,ay};
+  if(S.view!=='light'&&!S.drag)for(const t of S.texts){if(t.l!==S.view)continue;const b=tbox(t),on=t.id===S.sel;if(!on&&S.tool!=='text')continue;
+    const X=ax+t.x-b.w/2,Y=ay+t.y-b.h/2;x.lineWidth=on?.9:.5;x.strokeStyle='#0a6bd6';x.setLineDash(on?[]:[2,1.5]);x.strokeRect(X,Y,b.w,b.h);x.setLineDash([]);
+    if(on){x.beginPath();x.arc(X+b.w,Y+b.h,2.6,0,7);x.fillStyle='#fff';x.fill();x.stroke()}}
+}
+let need=0,raf=0;                               /* 1畫面 2彩色 4擦拭 8線稿 16裁切 */
+function redo(n){need|=n;if(!raf)raf=requestAnimationFrame(()=>{raf=0;const n=need;need=0;
+  if(n&16)doCrop();if(n&24)doLine();if(n&28)doStrokes();if(n&18)doColor();if(n&22)doTint();draw();if(!$('p-check').hidden)check();if(!$('p-print').hidden)sheet()})}
+
+/* 操作 */
+const press=(q,f)=>all(q).forEach(b=>b.setAttribute('aria-pressed',f(b)));
+function setView(v){S.view=v;press('[data-view]',b=>b.dataset.view===v);$('tools').hidden=v==='light';$('lamp').hidden=v!=='light';
+  all('[data-tool=erase],#wipe').forEach(b=>b.hidden=v!=='line');if(v==='light'||(v!=='line'&&S.tool==='erase'))setTool('move');if(S.sel&&cur()?.l!==v){S.sel=0;edSync()}touch();redo(1)}
+function setTool(t){S.tool=t;if(t!=='text'&&S.sel){S.sel=0;edSync();redo(1)}else if(S.map)redo(1);press('[data-tool]',b=>b.dataset.tool===t);touch()}
+function touch(){const c=$('cv');c.style.touchAction=S.view==='light'?'auto':'none';c.style.cursor=S.view==='light'?'pointer':S.tool==='erase'?'crosshair':S.tool==='text'?'move':'grab'}
+function lamp(on){S.lamp=on;$('lamp').setAttribute('aria-pressed',!!on);$('lamp').textContent=on?'關燈':'開燈';
+  const a=S.t,t0=performance.now(),D=matchMedia('(prefers-reduced-motion:reduce)').matches?1:450;
+  const go=n=>{const q=Math.min(1,Math.max(0,(n-t0)/D));S.t=a+(on-a)*q;draw();if(q<1&&S.lamp===on)requestAnimationFrame(go)};requestAnimationFrame(go)}
+all('[data-view]').forEach(b=>b.onclick=()=>{const v=b.dataset.view;if(v!=='light'&&editing())step(v);else setView(v)});
+all('[data-tool]').forEach(b=>b.onclick=()=>{if(b.dataset.tool==='text'){if(!editing()||$('p-'+S.view).hidden)step(S.view);if(!S.texts.some(t=>t.l===S.view))return $('addT').click()}setTool(b.dataset.tool)});
+$('lamp').onclick=()=>lamp(S.lamp?0:1);
+const VIEW={pic:'color',line:'line',color:'color',check:'light',print:'light'};
+const editing=()=>!$('p-line').hidden||!$('p-color').hidden;
+function step(s){if(s==='line'||s==='color')$('p-'+s).querySelector('h2').after($('tBox'));all('[data-step]').forEach(b=>b.setAttribute('aria-selected',b.dataset.step===s));all('#panel section').forEach(e=>e.hidden=e.id!=='p-'+s);
+  if(VIEW[s])setView(VIEW[s]);edSync();redo(1)}
+all('[data-step]').forEach(b=>b.onclick=()=>step(b.dataset.step));
+const pt=e=>{const c=$('cv'),r=c.getBoundingClientRect(),s=Math.min(r.width/c.width,r.height/c.height),x=(e.clientX-r.left-(r.width-c.width*s)/2)/s,y=(e.clientY-r.top-(r.height-c.height*s)/2)/s,p=ppm(),m=S.map;
+  return[(x/m.k-m.ax)*p,(y/m.k-m.ay)*p]};
+let act=null;
+$('cv').addEventListener('pointerdown',e=>{if(S.view==='light'){lamp(S.lamp?0:1);return}
+  e.preventDefault();$('cv').setPointerCapture(e.pointerId);const p=pt(e),q=place();
+  if(S.tool!=='erase'&&(S.tool==='text'||editing())){const m=[p[0]/ppm(),p[1]/ppm()],h=hit(m);
+    if(h){if(S.tool!=='text')setTool('text');pick(h.t.id);act={id:e.pointerId,text:h.t,size:h.size,m,b:tbox(h.t),from:snap()};redo(1);return}
+    if(S.tool==='text'){pick(0);return}}
+  if(S.tool==='erase'){act={id:e.pointerId,q,s:{w:num('brush')*ppm()/q.s,p:[[(p[0]-q.x)/q.s,(p[1]-q.y)/q.s]]}};stroke(g2(line),act.s,q);draw()}
+  else{act={id:e.pointerId,p,x:S.px,y:S.py,move:1};S.drag=1}});
+$('cv').addEventListener('pointermove',e=>{if(!act||act.id!==e.pointerId)return;const p=pt(e);
+  if(act.text){const o=act.text,m=[p[0]/ppm(),p[1]/ppm()];act.moved=1;
+    if(act.size){const k=Math.max((m[0]-o.x)/(act.b.w/2),(m[1]-o.y)/(act.b.h/2));put(o.id,{s:Math.min(60,Math.max(4,Math.round(o.s*k*2)/2))})}
+    else put(o.id,{x:o.x+m[0]-act.m[0],y:o.y+m[1]-act.m[1]});return}
+  if(act.move){S.px=act.x+p[0]-act.p[0];S.py=act.y+p[1]-act.p[1];doCrop();draw()}
+  else{const q=act.q,a=[(p[0]-q.x)/q.s,(p[1]-q.y)/q.s];stroke(g2(line),{w:act.s.w,p:[act.s.p.at(-1),a]},q);act.s.p.push(a);draw()}});
+const end=e=>{if(!act||act.id!==e.pointerId)return;if(act.text){if(act.moved){hist.push(act.from);fut=[];last='';redo(4)}}else if(act.move){S.drag=0;redo(16)}else{keep();S.strokes=[...S.strokes,act.s];redo(4)}act=null};
+$('cv').addEventListener('pointerup',end);$('cv').addEventListener('pointercancel',end);
+const snap=()=>({s:S.strokes,t:S.texts}), back=a=>{S.strokes=a.s;S.texts=a.t;if(!S.texts.some(t=>t.id===S.sel))S.sel=0;edSync();redo(4)};
+let last='';                                    /* 同一個欄位連續修改只算一步 */
+function keep(k=''){if(k&&k===last)return;last=k;hist.push(snap());if(hist.length>60)hist.shift();fut=[]}
+$('undo').onclick=()=>{if(hist.length){fut.push(snap());last='';back(hist.pop())}};
+$('redo').onclick=()=>{if(fut.length){hist.push(snap());last='';back(fut.pop())}};
+$('wipe').onclick=()=>{keep();S.strokes=[];redo(4)};
+/* 文字編輯 */
+const cur=()=>S.texts.find(t=>t.id===S.sel);
+function put(id,o){S.texts=S.texts.map(t=>t.id===id?{...t,...o}:t);edSync();redo(4)}
+function hit(m){const pad=2.5;for(const t of[...S.texts].reverse()){if(t.l!==S.view)continue;const b=tbox(t),x=m[0]-t.x,y=m[1]-t.y;
+    if(t.id===S.sel&&Math.hypot(x-b.w/2,y-b.h/2)<6)return{t,size:1};if(Math.abs(x)<b.w/2+pad&&Math.abs(y)<b.h/2+pad)return{t}}return null}
+function pick(id){S.sel=id;last='';edSync();redo(1)}
+function edSync(){const t=cur();$('tEd').hidden=!t;$('tHint').hidden=!!t||!S.texts.some(a=>a.l===S.view);$('addT').textContent=S.view==='color'?'加一段開燈才出現的文字':'加一段文字';if(!t)return;
+  if($('tV').value!==t.v)$('tV').value=t.v;$('tS').value=t.s;$('tSv').textContent=t.s+' mm';$('tF').value=t.f;$('tD').checked=t.d;$('tO').checked=t.o;$('tOl').textContent=bright(ink3(t))?'加黑色外框':'加白色外框';const cl=t.l==='color';$('tC').hidden=cl;$('tP').hidden=!cl;$('tLay').textContent=cl?'移到線稿層':'移到彩色層';$('tX').value=ink3(t);press('#sw button',b=>b.dataset.h===ink3(t));press('[data-c]',b=>b.dataset.c===t.c)}
+function edit(o,k){const t=cur();if(!t)return;keep(k?k+t.id:'');put(t.id,o);fonts()}
+/* 換方向或尺寸時，把文字收回看得到的範圍；太寬就縮小 */
+function refit(){const[aw,ah]=art(),[ww,wh]=win(),W=ww-14,H=wh-14;S.texts=S.texts.map(t=>{let b=tbox(t);const k=Math.min(1,W/b.w,H/b.h);if(k<1){t={...t,s:Math.max(4,Math.floor(t.s*k*2)/2)};b=tbox(t)}
+    const c=(v,m,z,l)=>Math.min(m+Math.max(0,l-z)/2,Math.max(m-Math.max(0,l-z)/2,v));return{...t,x:c(t.x,aw/2,b.w,W),y:c(t.y,ah/2,b.h,H)}});edSync()}
+/* 字體載入後再重畫一次，否則會先用替代字 */
+function fonts(){if(!document.fonts)return;for(const t of S.texts)document.fonts.load(tfont(t,40),t.v||' ').then(a=>{if(a.length)redo(4)}).catch(()=>{})}
+let tid=0;
+function addText(o={}){keep();const[aw,ah]=art(),t={id:++tid,v:'文字',x:aw/2,y:ah*.8,s:14,c:'k',o:true,f:'sans',d:false,l:'line',...(S.view==='color'?{l:'color',c:'#fff27a',v:'驚喜',y:ah/2,s:20}:{}),...o};t.id=tid;S.texts=[...S.texts,t];setView(t.l);setTool('text');S.sel=t.id;edSync();redo(4);fonts()}
+$('addT').onclick=()=>{addText();$('tV').focus();$('tV').select()};
+$('tV').oninput=()=>edit({v:$('tV').value},'v');$('tS').oninput=()=>edit({s:num('tS')},'s');
+$('tF').onchange=()=>edit({f:$('tF').value});$('tD').onchange=()=>edit({d:$('tD').checked});$('tO').onchange=()=>edit({o:$('tO').checked});
+all('[data-c]').forEach(b=>b.onclick=()=>edit({c:b.dataset.c}));
+$('sw').innerHTML=[['#ffffff','白'],['#fff27a','黃'],['#ffb347','橘'],['#ff5a5a','紅'],['#ff9bd2','粉紅'],['#8fe3ff','天藍'],['#9cf29a','綠'],['#000000','黑']].map(([h,n])=>`<button data-h="${h}" aria-label="${n}" title="${n}" aria-pressed="false" style="background:${h}"></button>`).join('');
+all('#sw button').forEach(b=>b.onclick=()=>edit({c:b.dataset.h}));$('tX').oninput=()=>edit({c:$('tX').value},'c');
+$('tLay').onclick=()=>{const t=cur();if(!t)return;keep();const to=t.l==='color'?'line':'color',c=to==='color'?ink3(t):bright(ink3(t))?'w':'k';S.texts=S.texts.map(a=>a.id===t.id?{...a,l:to,c}:a);step(to);setTool('text');pick(t.id);redo(4)};
+$('tMid').onclick=()=>edit({x:art()[0]/2});$('tCopy').onclick=()=>{const t=cur();if(t)addText({...t,x:t.x+6,y:t.y+6})};
+$('tDel').onclick=()=>{if(!cur())return;keep();S.texts=S.texts.filter(t=>t.id!==S.sel);S.sel=0;edSync();redo(4)};
+addEventListener('keydown',e=>{const t=cur();if(!t||S.view==='light'||$('student').hidden||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  const a={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(a){e.preventDefault();edit({x:t.x+a[0],y:t.y+a[1]},'n')}else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();$('tDel').click()}});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!$('student').hidden&&!/text|number|area/.test(e.target.type||'')){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}});
+
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),i=new Image();$('err').hidden=true;
+  i.onload=()=>{const s=Math.min(1,4000/Math.max(i.naturalWidth,i.naturalHeight));src=mkC(Math.round(i.naturalWidth*s),Math.round(i.naturalHeight*s));const x=src.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,src.width,src.height);x.imageSmoothingQuality='high';x.drawImage(i,0,0,src.width,src.height);URL.revokeObjectURL(u);
+    S.px=S.py=0;S.zoom=1;$('zoom').value=100;S.strokes=[];hist=[];fut=[];S.own=true;S.o=src.height>src.width?'port':'land';press('[data-o]',b=>b.dataset.o===S.o);refit();
+    $('stageNote').textContent='虛線以外可能被邊框遮住。點一下「裝進盒子」可以開關燈。';labels();redo(16)};
+  i.onerror=()=>{URL.revokeObjectURL(u);$('err').textContent='這個檔案打不開。請改用 JPG 或 PNG 圖片。';$('err').hidden=false};i.src=u};
+all('[data-o]').forEach(b=>b.onclick=()=>{S.o=b.dataset.o;press('[data-o]',c=>c===b);S.px=S.py=0;refit();redo(16)});
+$('size').onchange=()=>{S.size=$('size').value;S.px=S.py=0;$('foldRow').hidden=!!SIZES[S.size].two;labels();refit();redo(16)};
+$('zoom').oninput=()=>{const z=num('zoom')/100;S.px*=z/S.zoom;S.py*=z/S.zoom;S.zoom=z;labels();redo(16)};
+all('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;press('[data-m]',c=>c===b);$('skP').hidden=S.mode!=='sketch';$('blP').hidden=S.mode==='sketch';redo(8)});
+const FM={zoom:v=>v+'%',radius:v=>v,power:v=>(+v).toFixed(1),clean:v=>v,cut:v=>v,speck:v=>v>0?`小於 ${(v*.02).toFixed(2)} mm²`:'不處理',brush:v=>v+' mm',sat:v=>v+'%',bri:v=>v+'%'};
+function labels(){for(const k in FM)$(k+'V').textContent=FM[k]($(k).value)}
+for(const k of['radius','power','clean','cut','speck'])$(k).oninput=()=>{labels();redo(8)};
+$('brush').oninput=labels;$('inv').onchange=()=>redo(8);
+for(const k of['sat','bri'])$(k).oninput=()=>{labels();redo(2)};
+$('seeLight').onclick=()=>{setView('light');lamp(1)};
+
+/* 自我檢查 */
+function measure(){
+  const p=ppm(),[aw,ah]=art(),[ww,wh]=win(),x0=Math.round((aw-ww)/2*p),y0=Math.round((ah-wh)/2*p),W=Math.round(ww*p),H=Math.round(wh*p);
+  const l=g2(line).getImageData(x0,y0,W,H).data,c=g2(color).getImageData(x0,y0,W,H).data,N=W*H,v=new Uint8ClampedArray(N);let ink=0,lum=0;
+  for(let i=0;i<N;i++){v[i]=l[i*4];if(v[i]<160)ink++;lum+=.299*c[i*4]+.587*c[i*4+1]+.114*c[i*4+2]}
+  let dots=0;blobs(v,W,H,160,(s,n)=>{if(n<.5*p*p)dots++});
+  const z=5*p;let cells=0,hid=0;
+  for(let y=0;y+z<=H;y+=z)for(let x=0;x+z<=W;x+=z){let d=0,s=0;for(let j=y;j<y+z;j+=2)for(let i=x;i<x+z;i+=2){const o=j*W+i;if(v[o]<160)d++;s+=255-Math.min(c[o*4],c[o*4+1],c[o*4+2])}
+    const n=(z/2)**2;cells++;if(d/n<.01&&s/n>40)hid++}
+  return{ink:ink/N*100,lum:lum/N,dots:dots/(ww*wh)*100,hid:hid/cells*100,res:ppm()/place().s*25.4};
+}
+function check(){
+  const m=measure(),R=[
+  ['圖片清晰度',m.res>=140?1:0,`列印約 ${Math.round(m.res)} dpi`,m.res>=140?'印出來夠清楚。':'放這麼大會有點模糊，換大一點的圖，或把縮放調小。','pic'],
+  ['線條濃淡',$('inv').checked||m.ink>=1.5&&m.ink<=22?1:0,`深色占 ${m.ink.toFixed(1)}%`,$('inv').checked?'黑底白線模式，透光會比較少，請開燈確認。':m.ink<1.5?'線條很淡，關燈時可能看不出主角。可以把深淺調高。':m.ink>22?'黑色很多，會擋住燈光。可以把深淺調低。':'關燈時看得到線條，也留了空間讓光透出來。','line'],
+  ['雜點',m.dots<=12?1:0,`每 10 cm² 約 ${Math.round(m.dots*10)} 點`,m.dots<=12?'畫面乾淨。':'細碎的點很多，主角可能會被淹沒。調高「去除小碎點」，或用橡皮擦清理背景。','line'],
+  ['開燈驚喜',m.hid>=15?1:0,`約 ${Math.round(m.hid)}% 的畫面藏在白紙後`,m.hid>=15?'有一部分畫面要開燈才會出現。':'關燈和開燈看起來差不多。試著擦掉背景的線，讓它開燈才出現。','line'],
+  ['彩色亮度',m.lum>=85?1:0,`平均亮度 ${Math.round(m.lum/2.55)}%`,m.lum>=85?'燈光容易透出來。':'彩色層偏暗，燈光不容易透出來，可以把亮度調高。','color']];
+  if(S.texts.length){const[ww,wh]=win(),[aw,ah]=art(),out=S.texts.some(t=>{const b=tbox(t);return Math.abs(t.x-aw/2)+b.w/2>ww/2-3||Math.abs(t.y-ah/2)+b.h/2>wh/2-3}),pale=S.texts.some(t=>t.l==='line'&&t.c==='w'&&!t.o),lx=g2(line),block=S.texts.some(t=>{if(t.l!=='color')return false;const b=tbox(t),p=ppm(),d=lx.getImageData(Math.round((t.x-b.w/2)*p),Math.round((t.y-b.h/2)*p),Math.max(1,Math.round(b.w*p)),Math.max(1,Math.round(b.h*p))).data;let n=0;for(let i=0;i<d.length;i+=16)if(d[i+3]&&d[i]<120)n++;return n/(d.length/16)>.12}),tiny=S.texts.some(t=>t.s<5);
+    R.push(['文字',out||pale||tiny||block?0:1,`${S.texts.length} 段`,out?'有文字太靠近邊框，可能會被遮住。往中間移一點。':pale?'白字沒有外框，放在白底上會看不見。可以加黑色外框，或移到黑色的地方。':block?'彩色層的文字被線稿的黑色擋住了，開燈會看不清楚。移開文字，或擦掉那裡的線。':tiny?'有文字太小，印出來不容易看清楚。':'文字的位置和大小都可以。','line'])}
+  $('chk').innerHTML='<ul>'+R.map(r=>`<li><b><span>${r[0]}</span><span class="${r[1]?'ok':'see'}">${r[1]?'可以':'再看一下'}</span></b><span>${r[3]}</span><span class="dim">${r[2]}</span>${r[1]?'':`<button data-go="${r[4]}">去調整</button>`}</li>`).join('')+'</ul>';
+  all('[data-go]').forEach(b=>b.onclick=()=>step(b.dataset.go));
+}
+
+/* 列印：下半部永遠是上半部沿摺線的鏡像，橫式、直式共用同一條規則 */
+function pages(){
+  const p=ppm(),two=SIZES[S.size].two,[aw,ah]=art(),port=S.o==='port';
+  const [sw,sh]=[SIZES[S.size].win[0]+20,SIZES[S.size].win[1]+20],small=!two&&(sw<209||sh<147),cy0=148.5-sh/2;
+  const put=(x,cx,cy,lay,turn)=>{if(small){x.save();x.strokeStyle='#999';x.lineWidth=.15;x.setLineDash([1.5,1.5]);x.strokeRect(cx-sw/2,cy-sh/2,sw,sh);x.restore()}x.save();x.translate(cx,cy);if(turn)x.rotate(Math.PI/2);x.imageSmoothingQuality='high';x.drawImage(lay,-aw/2,-ah/2,aw,ah);
+    x.strokeStyle='#000';x.lineWidth=.2;for(const a of[-1,1])for(const b of[-1,1]){const u=a*(aw/2+2),v=b*(ah/2+2);x.beginPath();x.moveTo(u-1.5,v);x.lineTo(u+1.5,v);x.moveTo(u,v-1.5);x.lineTo(u,v+1.5);x.stroke()}x.restore()};
+  const page=(w,h)=>{const c=mkC(w*p,h*p),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.scale(p,p);return[c,x]};
+  const id=$('sid').value.trim();
+  if(two){const w=port?210:297,h=port?297:210;return[line,color].map((l,i)=>{const[c,x]=page(w,h);put(x,w/2,h/2,l,0);return{c,w,h}})}
+  const[c,x]=page(210,297);put(x,105,cy0,line,port);
+  x.save();if(S.fold){x.translate(0,297);x.scale(1,-1);put(x,105,cy0,color,port)}else{x.translate(0,148.5);put(x,105,sh/2,color,port)}x.restore();
+  x.strokeStyle=x.fillStyle='#1769aa';x.lineWidth=.3;if(!S.fold)x.setLineDash([2,2]);x.beginPath();x.moveTo(4,148.5);x.lineTo(206,148.5);x.stroke();x.setLineDash([]);
+  for(const a of[4,206]){const s=a<9?1:-1;x.beginPath();x.moveTo(a,148.5);x.lineTo(a+s*3,147);x.lineTo(a+s*3,150);x.fill()}
+  x.font='700 2.7px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';x.textBaseline='middle';const ty=145.9;
+  x.textAlign='center';x.fillText(S.fold?'印刷面朝外，沿這條藍線往後折（不要對齊紙邊）':'沿這條線剪開',105,ty);
+  x.fillStyle='#333';if(id){x.textAlign='left';x.fillText(id,14,ty)}
+  if(port){x.textAlign='right';x.fillText('完成後這一側朝上 →',196,ty)}
+  return[{c,w:210,h:297}];
+}
+function sheet(){const P=pages()[0],c=$('sheet');c.width=P.w*2;c.height=P.h*2;c.getContext('2d').drawImage(P.c,0,0,c.width,c.height);
+  const two=SIZES[S.size].two,a=['用 A4 列印，比例選「實際大小」或 100%，不要選「配合頁面」。'];
+  if(two)a.push('會印出兩張：線稿放前面，彩色放後面。','對齊四個角落的十字，再一起放進相框。');
+  else if(S.fold){a.push('印刷面朝外，沿藍線往後折。看著藍線折，不要只對齊紙邊。');if(S.o==='port')a.push('折好後逆時針轉 90 度，畫面就會直立。');a.push('對著燈看，兩層的線條應該重疊。');if(SIZES[S.size].win[0]<189||SIZES[S.size].win[1]<127)a.push('沿灰色虛線修掉其他三邊，摺線那一邊不要剪。')}
+  else a.push('沿虛線剪開，線稿放前面，彩色放後面，對齊十字。',...(S.o==='port'?['兩張都逆時針轉 90 度。']:[]));
+  $('how').innerHTML=a.map(t=>`<li>${t}</li>`).join('')}
+const bytes=c=>{const b=atob(c.toDataURL('image/jpeg',.93).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+function makePdf(P){                            /* 直接寫出 PDF，尺寸以 mm 換算，不需外部程式庫 */
+  const out=[],off=[];let len=0;const T=new TextEncoder,w=s=>{const b=typeof s==='string'?T.encode(s):s;out.push(b);len+=b.length};
+  const obj=(n,f)=>{off[n]=len;w(n+' 0 obj\n');f();w('\nendobj\n')},pt=m=>(m*72/25.4).toFixed(3);
+  const Z=SIZES[S.size];w('%PDF-1.4\n%LPW'+JSON.stringify({v:1,two:Z.two?1:0,port:S.o==='port'?1:0,fold:S.fold?1:0,win:Z.win,shape:S.shape})+'\n');obj(1,()=>w('<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>'));
+  obj(2,()=>w(`<</Type/Pages/Count ${P.length}/Kids[${P.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`));
+  P.forEach((g,i)=>{const n=3+i*3,b=bytes(g.c),s=`q ${pt(g.w)} 0 0 ${pt(g.h)} 0 0 cm /I Do Q`;
+    obj(n,()=>w(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pt(g.w)} ${pt(g.h)}]/Resources<</XObject<</I ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`));
+    obj(n+1,()=>w(`<</Length ${s.length}>>stream\n${s}\nendstream`));
+    obj(n+2,()=>{w(`<</Type/XObject/Subtype/Image/Width ${g.c.width}/Height ${g.c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>stream\n`);w(b);w('\nendstream')})});
+  const x=len,N=off.length;w(`xref\n0 ${N}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(out,{type:'application/pdf'});
+}
+const fname=()=>['燈光畫',$('sid').value.trim().replace(/[^\p{L}\p{N}_-]+/gu,'-'),{a5:'A5',a4:'A4',p6:'6吋',p7:'7吋',sq:'正方形',cu:SIZES.cu?SIZES.cu.win.join('x'):''}[S.size]+(S.o==='port'?'直式':'橫式'),SIZES[S.size].two?'兩張':S.fold?'對折':'剪開'].filter(Boolean).join('_');
+$('pdf').onclick=()=>save(fname()+'.pdf',makePdf(pages()),$('saved'));
+$('jpg').onclick=async()=>{for(const[i,g]of pages().entries())await save(fname()+(i?'_2':'')+'.jpg',new Blob([bytes(g.c)],{type:'image/jpeg'}),$('saved'))};
+all('[data-f]').forEach(b=>b.onclick=()=>{S.fold=b.dataset.f==='1';press('[data-f]',c=>c===b);redo(1)});
+$('sid').oninput=()=>redo(1);
+
+/* 提示詞 */
+const CAT={通用:'造型簡單、輪廓清楚，一眼就能認出來',人物:'五官清楚、姿勢單純，不要太多動作線條',動物:'外形和姿態清楚，毛髮不要畫得太細碎',建築:'畫出主要的輪廓和幾何線條，不要有太多窗戶、磚紋',植物:'花瓣和葉片的形狀簡化，不要太多葉脈和雜草',靜物:'外形簡潔、材質單純，不要太多反光'};
+$('cat').innerHTML=Object.keys(CAT).map(k=>`<option>${k}</option>`).join('');
+$('mk').onclick=()=>{const a=$('who').value.trim()||'一座燈塔',b=$('bg').value.trim()||'月亮和柔和的夜空';
+  $('prompt').value=`請畫一張插畫，主角是「${a}」，背景是「${b}」。這張圖要做成透光的燈光畫：關燈時只看得到主角的線條，開燈後背景的顏色才會出現。請符合以下條件：
+
+1. 主角${CAT[$('cat').value]}，邊緣用清楚的深色線條
+2. 背景用柔和的漸層和光暈，不要有清楚的輪廓線或細碎的紋理
+3. 主角和背景的明暗要分明，色彩鮮豔、偏亮
+4. ${S.o==='port'?'直式構圖，長寬比 3:4':'橫式構圖，長寬比 4:3'}，主角和重要內容離四邊至少十分之一
+5. 統一的插畫風格，不要文字、浮水印和照片質感的雜訊`;$('promptBox').hidden=false};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('prompt').value);$('copied').textContent='已複製，貼到 Gemini 就可以畫圖。'}catch(e){$('prompt').select();$('copied').textContent='請按 Ctrl+C 複製已選取的文字。'}};
+$('promptBox').hidden=true;
+
+/* ================= 老師 ================= */
+const CL=.3,PAP=.3,BD=10;                       /* 活動間隙、畫紙餘隙、外框壓住畫片的寬度 */
+const PRESS=[-.1,0,.1,.2,.3];
+$('pr').innerHTML=PRESS.map((p,i)=>`<option value="${p}"${p===0?' selected':''}>第 ${i+1} 格（${p<0?'最鬆':p===0?'預設':'緊 '+p.toFixed(1)}）</option>`).join('');
+/* 直角多邊形外擴 d：外框加半個切縫，內孔減半個切縫 */
+function off(P,d){
+  const n=P.length;let A=0;P.forEach((a,i)=>{const b=P[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]});const s=Math.sign(A);
+  const E=P.map((a,i)=>{const b=P[(i+1)%n],h=Math.abs(a[1]-b[1])<1e-9;return h?{h,v:a[1]-Math.sign(b[0]-a[0])*s*d}:{h,v:a[0]+Math.sign(b[1]-a[1])*s*d}});
+  return P.map((_,i)=>{const a=E[(i+n-1)%n],b=E[i];return a.h?[b.v,a.v]:[a.v,b.v]});
+}
+const box=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+function parts(q){                              /* 成品尺寸，原點在外接框左上角 */
+  const{T,A,G,p,ww,wh}=q,IW=ww+2*BD,IH=wh+2*BD,D=2*T+A+G+PAP,e=T+CL/2,w=IW-CL,h=IH-CL,fw=w+2*e,fh=h+2*e;
+  /* 依板厚決定格數：每格至少 1.3 倍板厚，才不易折斷；薄板多一點卡榫，厚板少一點 */
+  let n=q.fg||Math.min(7,Math.max(3,Math.floor(D/(1.3*T))));if(n%2===0)n--;
+  const cnt=(L,m)=>m||Math.min(3,Math.max(1,Math.round(L/(35*T)))),nl=cnt(IW,q.nl),ns=cnt(IH,q.ns);
+  const iv=(L,k)=>Array.from({length:k},(_,i)=>[L*((i+.5)/k-.5),L/(2*k+2)]),IL=iv(IW,nl),IS=iv(IH,ns);
+  /* 面板：四邊長出卡榫 */
+  const F=[];const side=(L,I,f)=>{for(const[c,t]of I)for(const a of[[c-t/2,0],[c-t/2,1],[c+t/2,1],[c+t/2,0]])F.push(f(L/2+a[0],a[1]))};
+  F.push([e,e]);side(fw,IL,(a,o)=>[a,o?0:e]);F.push([fw-e,e]);side(fh,IS,(a,o)=>[o?fw:fw-e,a]);F.push([fw-e,fh-e]);side(fw,IL,(a,o)=>[fw-a,o?fh:fh-e]);F.push([e,fh-e]);side(fh,IS,(a,o)=>[o?0:e,fh-a]);
+  /* 側板：兩長邊開凹槽，兩端交錯成格。out＝1 凸出，0 凹入 */
+  const strip=(L,I,out)=>{const base=out?T:0,alt=out?0:T,y=k=>k===0?0:k===n?D:k*D/n+(out?0:(k%2?p/2:-p/2)),E=[];
+    for(let k=0;k<n;k++){const x=k%2?alt:base;E.push([x,y(k)],[x,y(k+1)])}
+    const N=I.flatMap(([c,t])=>{const a=L/2+c-(t-p)/2,b=L/2+c+(t-p)/2;return[[a,0],[a,T],[b,T],[b,0]]});
+    return[...N,...E.map(([x,v])=>[L-x,v]),...[...N].reverse().map(([x,v])=>[x,D-v]),...[...E].reverse()]};
+  const LL=IW+2*T,SL=IH+2*T,g=G/4,m0=(G-g)/2,m1=m0+g,sl=IW-CL,ss=IH-CL,n0=m0+p/2,n1=m1-p/2;
+  const padL=[[T,0],[sl-T,0],[sl-T,m0],[sl,m0],[sl,m1],[sl-T,m1],[sl-T,G],[T,G],[T,m1],[0,m1],[0,m0],[T,m0]];
+  const padS=[[0,0],[ss,0],[ss,n0],[ss-T,n0],[ss-T,n1],[ss,n1],[ss,G],[0,G],[0,n1],[T,n1],[T,n0],[0,n0]];
+  const wx=(fw-ww)/2,wy=(fh-wh)/2,dw=fw+2*q.ov,dh=fh+2*q.ov,hole=(x,y)=>d=>winShape(q.shape,x,y,ww,wh,d);
+  /* 腳架側面：溝槽跟著後仰角度傾斜；後腳長度依重心決定，才不會往後倒。X 往後、Y 往上 */
+  const sw=D+(q.deco?T:0)+.2-p,dn=q.deco?q.ov:0,si=Math.sin(q.ti),co=Math.cos(q.ti),go=(a,u,v)=>[a[0]+u*co+v*si,a[1]-u*si+v*co];
+  const A0=[24,12+dn+sw*si],B0=go(A0,sw,0),P1=go(A0,0,10),P2=go(B0,0,18),cg=go(A0,sw/2,fh/2)[0],xb=Math.max(P2[0]+20,cg+25);
+  const bed=dn>.01?[go(A0,0,-dn),go(A0,T+.2,-dn),go(A0,T+.2,0),B0]:[A0,B0];
+  const FT=[[0,0],[0,7],[P1[0]-9,P1[1]],P1,...bed,P2,[P2[0]+9,P2[1]],[xb,7],[xb,0]],FH=Math.max(...FT.map(a=>a[1])),fl=xb,foot=FT.map(([a,b])=>[a,FH-b]);
+  const org=go(A0,(q.deco?T+.1:.1),0);
+  return{D,fw,fh,wx,wy,n,nl,ns,IW,IH,LL,SL,seg:D/n,sw,fl,FH,FT,org,cg,lip:[...FT.slice(0,4),bed[0],[bed[0][0],0]],
+   front:{n:'前框',w:fw,h:fh,o:F,i:[hole(wx,wy)],win:[wx,wy]},
+   deco:{n:'裝飾面板',w:dw,h:dh,of:d=>rr(0,0,dw,dh,Array(4).fill(Math.min(q.rad,dw/2-.1,dh/2-.1)),d),i:[hole((dw-ww)/2,(dh-wh)/2)],win:[(dw-ww)/2,(dh-wh)/2]},
+   back:{n:'背板',id:1,w:fw,h:fh,o:F,i:[d=>off(box(fw-e-7-q.hw,e+8,q.hw,q.hh),d)]},
+   long:{n:'長側板',w:LL,h:D,o:strip(LL,IL,1),i:[]},short:{n:'短側板',w:SL,h:D,o:strip(SL,IS,0),i:[]},
+   padL:{n:'長墊條',w:sl,h:G,o:padL,i:[]},padS:{n:'短墊條',w:ss,h:G,o:padS,i:[]},foot:{n:'腳架',w:fl,h:FH,of:d=>offAny(foot,d),i:[]}};
+}
+/* 任意角度多邊形外擴（斜邊用） */
+function offAny(P,d){const n=P.length;let A=0;P.forEach((a,i)=>{const b=P[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]});const s=Math.sign(A)*d;
+  const E=P.map((a,i)=>{const b=P[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/l,(b[1]-a[1])/l];return{p:[a[0]+u[1]*s,a[1]-u[0]*s],u}});
+  return P.map((_,i)=>{const a=E[(i+n-1)%n],b=E[i],c=a.u[0]*b.u[1]-a.u[1]*b.u[0];if(Math.abs(c)<1e-6)return b.p;const t=((b.p[0]-a.p[0])*b.u[1]-(b.p[1]-a.p[1])*b.u[0])/c;return[a.p[0]+a.u[0]*t,a.p[1]+a.u[1]*t]})}
+const outl=(p,d)=>p.of?p.of(d):off(p.o,d);
+const inside=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c};
+/* MaxRects 排版：多種順序各試一次，再隨機嘗試（固定種子，結果每次相同） */
+function fit(items,W,H,rule){
+  let F=[{x:0,y:0,w:W,h:H}];const R=[];
+  for(const it of items){let best=null;
+    for(const f of F)for(const rot of[0,1]){const w=rot?it.h:it.w,h=rot?it.w:it.h;if(w>f.w+1e-6||h>f.h+1e-6)continue;const dx=f.w-w,dy=f.h-h;
+      const s=rule===0?Math.min(dx,dy):rule===1?f.y+h+f.x/1e4:rule===2?f.x+w+f.y/1e4:f.w*f.h-w*h;if(!best||s<best.s)best={s,x:f.x,y:f.y,w,h,rot}}
+    if(!best){R.push(null);continue}
+    R.push(best);const N=[];
+    for(const f of F){if(best.x>=f.x+f.w-1e-6||best.x+best.w<=f.x+1e-6||best.y>=f.y+f.h-1e-6||best.y+best.h<=f.y+1e-6){N.push(f);continue}
+      if(best.x>f.x+1e-6)N.push({x:f.x,y:f.y,w:best.x-f.x,h:f.h});if(best.x+best.w<f.x+f.w-1e-6)N.push({x:best.x+best.w,y:f.y,w:f.x+f.w-best.x-best.w,h:f.h});
+      if(best.y>f.y+1e-6)N.push({x:f.x,y:f.y,w:f.w,h:best.y-f.y});if(best.y+best.h<f.y+f.h-1e-6)N.push({x:f.x,y:best.y+best.h,w:f.w,h:f.y+f.h-best.y-best.h})}
+    F=N.filter((a,i)=>!N.some((b,j)=>i!==j&&b.x<=a.x+1e-6&&b.y<=a.y+1e-6&&b.x+b.w>=a.x+a.w-1e-6&&b.y+b.h>=a.y+a.h-1e-6&&(i>j||b.w*b.h>a.w*a.h+1e-6)));
+  }
+  return R;
+}
+function pack(list,W,H,g,tries=400){            /* 全部放得下才回傳 */
+  const it=list.map((p,i)=>({p,i,w:p.w+g,h:p.h+g}));if(it.reduce((s,a)=>s+a.w*a.h,0)>(W+g)*(H+g))return null;
+  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,S0=[(a,b)=>b.w*b.h-a.w*a.h,(a,b)=>b.w-a.w,(a,b)=>b.h-a.h||b.w-a.w];
+  for(let k=0;k<tries;k++){const o=[...it];if(k<12)o.sort(S0[k%3]);else{const key=new Map(o.map(a=>[a,a.w*a.h*(.25+rnd()*1.5)]));o.sort((a,b)=>key.get(b)-key.get(a))}
+    const R=fit(o,W+g,H+g,k%4);if(R.every(Boolean))return o.map((a,i)=>({p:a.p,x:R[i].x,y:R[i].y,rot:R[i].rot}))}
+  return null;
+}
+function boxList(P,n,g){                        /* 小零件先塞進開窗的廢料 */
+  const q=P.q,L=[],hosts=[P.front,...(q.deco?[P.deco]:[])],small=[P.long,P.long,P.short,P.short,P.padL,P.padL,P.padS,P.padS,...(q.feet?[P.foot,P.foot]:[])];
+  const H=hosts.map(h=>({...h,kids:[]})),rest=[];
+  for(const c of small){let ok=false;
+    for(const h of H){const[hx,hy]=h.win,Z=winShape(q.shape,hx,hy,q.ww,q.wh,-g);
+      for(let y=hy+g+.01;!ok&&y+c.h<hy+q.wh;y+=1)for(let x=hx+(q.ww-c.w)/2,k=0;!ok&&k<(c===P.foot?3:1);k++){const X=c===P.foot?[x,hx+g+.01,hx+q.ww-c.w-g-.01][k]:x;
+        if([[X,y],[X+c.w,y],[X,y+c.h],[X+c.w,y+c.h]].every(a=>inside(Z,...a))&&!h.kids.some(o=>X<o.x+o.p.w+g&&o.x<X+c.w+g&&y<o.y+o.p.h+g&&o.y<y+c.h+g)){h.kids.push({p:c,x:X,y});ok=true}}
+      if(ok)break}
+    if(!ok)rest.push(c)}
+  for(let i=0;i<n;i++)L.push(...H,P.back,...rest);
+  return L;
+}
+/* 刻字：把文字描成向量外框（mm，中心在原點） */
+const inks=new Map();
+function letters(t,h){
+  const key=t+'|'+h;if(inks.has(key))return inks.get(key);const ink=[];if(!t)return ink;inks.set(key,ink);
+  const k=20,F=`900 ${h*k}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`,m=mkC(8,8).getContext('2d');m.font=F;
+  const c=mkC(Math.ceil(m.measureText(t).width)+20,Math.ceil(h*k*1.4)),x=g2(c);x.font=F;x.textBaseline='middle';x.fillText(t,10,c.height/2);
+  const W=c.width,H=c.height,d=x.getImageData(0,0,W,H).data,on=(a,b)=>a>=0&&b>=0&&a<W&&b<H&&d[(b*W+a)*4+3]>127,E=new Map(),add=(a,b,u,v)=>{const q=b*(W+1)+a;E.has(q)?E.get(q).push([u,v]):E.set(q,[[u,v]])};
+  for(let b=0;b<H;b++)for(let a=0;a<W;a++)if(on(a,b)){if(!on(a,b-1))add(a,b,a+1,b);if(!on(a+1,b))add(a+1,b,a+1,b+1);if(!on(a,b+1))add(a+1,b+1,a,b+1);if(!on(a-1,b))add(a,b+1,a,b)}
+  const rdp=(P,e)=>{if(P.length<3)return P;const[a,b]=[P[0],P.at(-1)],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1e-9;let m=0,i=0;for(let j=1;j<P.length-1;j++){const v=Math.abs((b[0]-a[0])*(a[1]-P[j][1])-(a[0]-P[j][0])*(b[1]-a[1]))/L;if(v>m){m=v;i=j}}return m>e?[...rdp(P.slice(0,i+1),e).slice(0,-1),...rdp(P.slice(i),e)]:[a,b]};
+  for(const[q0]of E){while(E.get(q0)?.length){const P=[[q0%(W+1),Math.floor(q0/(W+1))]];let q=q0;do{const n=E.get(q).pop();P.push(n);q=n[1]*(W+1)+n[0]}while(q!==q0&&E.get(q)?.length);
+    const h2=P.length>>1,R=[...rdp(P.slice(0,h2+1),.8).slice(0,-1),...rdp(P.slice(h2),.8).slice(0,-1)];if(R.length>2)ink.push(R.map(a=>[(a[0]-W/2)/k,(a[1]-H/2)/k]))}}
+  return ink;
+}
+/* 微連接：沿輪廓平均留幾個缺口，避開轉角 */
+function bridge(P,gap){
+  const n=P.length,L=[0];for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];L.push(L[i]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
+  const per=L[n],at=s=>{s=(s+per)%per;let i=0;while(i<n-1&&L[i+1]<=s)i++;const a=P[i],b=P[(i+1)%n],t=(s-L[i])/((L[i+1]-L[i])||1);return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
+  const curve=n>40&&L.filter((v,i)=>i&&v-L[i-1]<8).length>n*.6,ok=s=>{if(s-gap/2<1||s+gap/2>per-1)return false;if(curve)return true;let i=0;while(i<n-1&&L[i+1]<=s)i++;return s-gap/2-L[i]>2&&L[i+1]-s-gap/2>2};
+  const k=Math.max(2,Math.round(per/150)),C=[];
+  for(let j=0;j<k;j++){const t=per*(j+.5)/k;for(let d=0;d<per/k/2;d+=.5){const v=ok(t+d)?t+d:ok(t-d)?t-d:null;if(v!==null){C.push(v);break}}}
+  if(!C.length)return{seg:null,dots:[]};
+  const seg=C.map((c,j)=>{const a=c+gap/2,b=(j+1<C.length?C[j+1]:C[0]+per)-gap/2,R=[at(a)];for(let q=0;q<2;q++)for(let i=0;i<n;i++){const s=L[i]+q*per;if(s>a+1e-6&&s<b-1e-6)R.push(P[i])}R.push(at(b));return R});
+  return{seg,dots:C.map(at)};
+}
+/* 座號：可用逗號、空白、換行分隔，也可寫 901-01~901-06 或 901-01~06 */
+function idList(){
+  const out=[];for(const w of $('ids').value.replace(/\s*[~～]\s*/g,'~').split(/[\s,，、;；]+/).filter(Boolean)){
+    const m=w.match(/^(.*?)(\d+)~(.*?)(\d+)$/);
+    if(m&&(m[3]===''||m[3]===m[1])&&+m[4]>=+m[2]&&+m[4]-m[2]<40)for(let i=+m[2];i<=+m[4];i++)out.push(m[1]+String(i).padStart(m[2].length,'0'));else out.push(w)}
+  return out.slice(0,40).map(a=>a.slice(0,16));
+}
+let plan=null;
+function calc(){
+  const v=i=>{const n=parseFloat($(i).value);return isFinite(n)?n:0},t=[v('t1'),v('t2'),v('t3')].filter(a=>a>0),T=t.length?t.reduce((a,b)=>a+b)/t.length:3;
+  let kf=Math.max(0,v('kf'));const tg=v('tg');if(tg>18&&tg<22)kf=Math.max(0,kf+20-tg);
+  const lim=(a,b,c)=>Math.min(c,Math.max(b,a)),q={T,A:Math.max(0,v('ac')),G:lim(v('sp'),8,60),p:+$('pr').value,hw:v('hw')||3,hh:v('hh')||8,ww:lim(v('ww'),50,277),wh:lim(v('wh'),40,277),shape:$('shp').value,deco:$('deco').checked,feet:$('feet').checked,ti:lim(v('ti'),0,20)*Math.PI/180,ov:lim(v('ov'),0,30),rad:lim(v('rad'),0,60),fg:+$('fg').value,nl:+$('nl').value,ns:+$('ns').value,ids:idList()},P=parts(q);P.q=q;const m=Math.max(0,v('bM')),g=Math.max(.5,v('gp'))+kf,W=v('bL')-2*m-kf,H=v('bW')-2*m-kf,n=Math.min(40,Math.max(1,Math.round(v('nB'))));
+  const B=[],W2=[];let left=n,per=0,cap=[];
+  for(let k=1;k<=24;k++){const r=pack(boxList(P,k,g),W,H,g);if(!r)break;per=k;cap[k]=r}
+  if(per)while(left>0){const k=Math.min(per,left);B.push({k,r:cap[k]});left-=k}
+  else{let L=boxList(P,n,g).sort((a,b)=>b.w*b.h-a.w*a.h);
+    while(L.length&&B.length<40){const o=L.map(p=>({p,w:p.w+g,h:p.h+g})),R=[0,1,2,3].map(r=>fit(o,W+g,H+g,r)).sort((a,b)=>b.filter(Boolean).length-a.filter(Boolean).length)[0];
+      const r=[];const N=[];R.forEach((a,i)=>a?r.push({p:L[i],x:a.x,y:a.y,rot:a.rot}):N.push(L[i]));if(!r.length)break;B.push({k:0,r});L=N}
+    if(L.length)W2.push(`這塊板子放不下「${L[0].n}」（${L[0].w.toFixed(1)} × ${L[0].h.toFixed(1)} mm）。請換大一點的板子，或按「算出這塊板子能做的最大盒子」。`);
+    else W2.push('一張板子放不下一整盒，已經把零件分到幾張板子。')}
+  if(t.length>1&&Math.max(...t)-Math.min(...t)>.25)W2.push(`三處厚度差了 ${(Math.max(...t)-Math.min(...t)).toFixed(2)} mm，板子可能受潮或翹曲，建議換一塊，或先切試片。`);
+  const lo=Math.min(q.ww,q.wh)+20,hi=Math.max(q.ww,q.wh)+20;if(lo>210||hi>297)W2.push('畫片超過 A4，學生頁印不出來，請縮小開窗。');
+  if(P.seg<T)W2.push(`四角每格只有 ${P.seg.toFixed(1)} mm，比板厚還窄，容易折斷。請減少格數或加大燈的空間。`);
+  if(q.hw>q.ww/2||q.hh>q.wh/2)W2.push('出線孔太大了，請確認數字。');
+  if(T<1.5||T>6)W2.push('厚度看起來不太對，請確認單位是 mm。');
+  const mc=$('mc').value.split('x').map(Number),over=(a,b)=>Math.max(a,b)>mc[0]||Math.min(a,b)>mc[1];
+  if(over(v('bL'),v('bW')))W2.push(`木板比雷切機的可切範圍 ${mc[0]} × ${mc[1]} mm 大，放不進去。請換機台或換小一點的板子。`);
+  if(over(v('aL'),v('aW')))W2.push(`壓克力板比雷切機的可切範圍 ${mc[0]} × ${mc[1]} mm 大。`);
+  let at=0;for(const b of B){b.at=at;at+=b.r.filter(a=>a.p.id).length}
+  if(q.ids.length>n)W2.push(`有 ${q.ids.length} 個號碼，但只做 ${n} 盒，後面的號碼不會刻。`);
+  $('idn').textContent=q.ids.length?`共 ${q.ids.length} 個號碼：${q.ids[0]}${q.ids.length>1?' 到 '+q.ids.at(-1):''}。`+(q.ids.length<n?`另外 ${n-q.ids.length} 盒不刻。`:''):'每盒刻一個，盒數會跟著號碼數量改。請用座號，不要用姓名。';
+  plan={q,P,B,kf,g,m,W:v('bL'),H:v('bW'),n,per,mj:$('mj').checked?lim(v('mw'),.2,2):0};
+  const ex=B.map(b=>extent(b));
+  $('sum').innerHTML=[[per?per+' 盒':'分張','一張板子可以排'],[B.length+' 張','做 '+n+' 盒需要'],[T.toFixed(2)+' mm','平均板厚'],[(d=>`${(P.fw+d).toFixed(0)} × ${(P.fh+d).toFixed(0)} × ${(P.D+(q.deco?T:0)).toFixed(0)}`)(q.deco?2*q.ov:0),'盒子外部尺寸 mm']].map(a=>`<div><strong>${a[0]}</strong><span>${a[1]}</span></div>`).join('');
+  $('tw').hidden=!W2.length;$('tw').textContent=W2.join(' ');$('dBox').disabled=!B.length;$('dBox').textContent=B.length>1?`下載盒子 SVG（${B.length} 個檔）`:'下載盒子 SVG';
+  $('boards').innerHTML=B.map((b,i)=>`<div><p style="padding-bottom:6px"><b>第 ${i+1} 張${b.k?`：${b.k} 盒`:''}</b>　<span class="dim">圖形總寬 ${ex[i][0].toFixed(1)}、總高 ${ex[i][1].toFixed(1)} mm</span></p>${svg(b,1)}</div>`).join('');
+  $('jn').innerHTML=`<b>板厚 ${T.toFixed(2)} mm 的卡榫：</b>四角 ${P.n} 格，每格 ${P.seg.toFixed(1)} mm；長邊 ${P.nl} 個、短邊 ${P.ns} 個，凹槽深 ${T.toFixed(2)} mm。`;
+  const a5=Math.max(q.ww,q.wh)===190&&Math.min(q.ww,q.wh)===128&&q.shape==='rect';$('lk').textContent=`畫片大小 ${q.ww+20} × ${q.wh+20} mm。`+(a5?'學生頁用預設的 A5 就可以。':`學生頁網址後面加上 #s-${q.ww}-${q.wh}-${q.shape}，畫布就會變成這個大小和形狀。`);
+  S.wood=$('wd').value;iso(q,P);cross(q,P);acr();
+  try{localStorage.setItem('lpw-t',JSON.stringify(Object.fromEntries(all('#tf input,#tf select,#tf textarea').map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]))))}catch(e){}
+}
+/* 取得一張板上所有輪廓（含切縫補償、旋轉、位移）。先內後外 */
+function contours(b){
+  let no=b.at||0;const k=plan.kf/2,m=plan.m+k,O=[],gap=plan.mj?plan.mj+plan.kf:0,J=c=>{if(gap){const j=bridge(c.pts,gap);if(j.seg){c.seg=j.seg;c.dots=j.dots}}O.push(c)};
+  for(const r of b.r){const p=r.p,mv=([x,y])=>r.rot?[r.x+m+p.h-y,r.y+m+x]:[r.x+m+x,r.y+m+y];
+    if(p.id){const t=plan.q.ids[no++];if(t){let L=letters(t,9);const w=Math.max(...L.flat().map(a=>Math.abs(a[0])))*2,z=Math.min(1,p.w*.7/w);for(const P of L)O.push({ink:1,pts:P.map(([x,y])=>mv([p.w/2+x*z,p.h-plan.q.T-16+y*z]))})}}
+    for(const c of p.kids||[])J({n:c.p.n,kid:1,pts:outl(c.p,k).map(([x,y])=>mv([x+c.x,y+c.y]))});
+    for(const h of p.i){const c={hole:1,pts:h(-k).map(mv)};p.win?J(c):O.push(c)}
+    J({n:p.n,pts:outl(p,k).map(mv)})}
+  return O;
+}
+const extent=b=>{const A=contours(b).flatMap(c=>c.pts),X=A.map(a=>a[0]),Y=A.map(a=>a[1]);return[Math.max(...X)-Math.min(...X),Math.max(...Y)-Math.min(...Y)]};
+const path=P=>'M'+P.map(a=>a[0].toFixed(3)+' '+a[1].toFixed(3)).join('L')+'Z';
+function svg(b,view){
+  const C=contours(b),W=plan.W,H=plan.H;
+  if(!view)return cutSvg(C.filter(c=>!c.ink).flatMap(c=>c.seg?c.seg.map(p=>({p})):[c.pts]),W,H,C.filter(c=>c.ink).map(c=>c.pts));
+  const COL={前框:'#f7e3c4',背板:'#f3d5ab',長側板:'#ffb79c',短側板:'#ffb79c',長墊條:'#e7c9ee',短墊條:'#e7c9ee',裝飾面板:'#fff3df',腳架:'#bfe0d2'};
+  const mid=P=>{const X=P.map(a=>a[0]),Y=P.map(a=>a[1]);return{x:(Math.min(...X)+Math.max(...X))/2,y:(Math.min(...Y)+Math.max(...Y))/2,w:Math.max(...X)-Math.min(...X),h:Math.max(...Y)-Math.min(...Y),t:Math.min(...Y)}};
+  const ord=[...C.filter(c=>!c.hole&&!c.kid&&!c.ink),...C.filter(c=>c.hole),...C.filter(c=>c.kid)];
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="排版預覽">${ord.map(c=>{const o=mid(c.pts),v=o.h>o.w&&o.w<40,front=c.n==='前框'||c.n==='裝飾面板',y=front?o.t+8:o.y;
+    return`<path d="${path(c.pts)}" fill="${c.hole?'#d9a868':COL[c.n]}" stroke="#7c230a" stroke-width=".7"/>`+(c.n?`<text x="${o.x}" y="${y}" font-size="${o.w<40||o.h<40&&!front?8:front?7:13}" text-anchor="middle" dominant-baseline="central" fill="#3b1a10"${v?` transform="rotate(90 ${o.x} ${o.y})"`:''}>${c.n}</text>`:'')}).join('')}<path d="${C.filter(c=>c.ink).map(c=>path(c.pts)).join('')}" fill="#3b1a10" fill-rule="evenodd"/>${C.flatMap(c=>c.dots||[]).map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="1.3" fill="#0a6b8a"/>`).join('')}</svg>`;
+}
+const cutSvg=(L,W,H,K=[])=>`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">\n<g fill="none" stroke="#ff0000" stroke-width="0.1">\n${L.map(p=>`<path d="${p.p?path(p.p).slice(0,-1):path(p)}"/>`).join('\n')}\n</g>\n${K.length?`<path fill="none" stroke="#000000" stroke-width="0.1" d="${K.map(path).join('')}"/>\n`:''}</svg>\n`;
+const sB=s=>new Blob([s],{type:'image/svg+xml'});
+const tag=()=>`板厚${plan.q.T.toFixed(2)}_${plan.W}x${plan.H}`;
+$('dBox').onclick=async()=>{for(const[i,b]of plan.B.entries()){await save(`燈光畫盒_${tag()}_第${i+1}張.svg`,sB(svg(b,0)),$('tsaved'));if(plan.B.length>1)await new Promise(r=>setTimeout(r,500))}};
+function testSvg(){                             /* 五格凹槽＋一片 20 mm 舌片 */
+  const T=plan.q.T,k=plan.kf/2,g=9,W=5*20+6*g,H=T+24,P=[[0,0]],O=[];
+  PRESS.forEach((p,i)=>{const a=g+i*(20+g)+p/2,b=a+20-p;P.push([a,0],[a,T],[b,T],[b,0]);for(let j=0;j<=i;j++)O.push(off(box(a+1+j*3.8,T+10,2,2),-k))});
+  P.push([W,0],[W,H],[0,H]);O.push(off(P,k));
+  const y=H+3,t=[[0,y],[40,y],[40,y+18],[30,y+18],[30,y+18+T],[10,y+18+T],[10,y+18],[0,y+18]];O.push(off(t,k));
+  return cutSvg(O.map(p=>p.map(([a,b])=>[a+3,b+3])),W+6,y+18+T+6);
+}
+$('dTest').onclick=()=>save(`燈光畫盒_試片_${tag()}.svg`,sB(testSvg()),$('tsaved'));
+let acP=[];
+function acr(){const W=+$('aL').value-2,H=+$('aW').value-2,k=plan.kf,p={n:'壓克力',w:plan.P.IW-CL,h:plan.P.IH-CL};acP=[];
+  const cap=Math.min(24,Math.floor(W*H/(p.w*p.h)));for(let n=cap;n>0;n--){const r=pack(Array(n).fill(p),W-k,H-k,1+k,24);if(r){acP=r;break}}
+  $('acN').textContent=acP.length?`一張可以切 ${acP.length} 片，每片成品 ${p.w.toFixed(1)} × ${p.h.toFixed(1)} mm。`:'這塊壓克力板放不下一片。';$('dAc').disabled=!acP.length}
+$('dAc').onclick=()=>{const k=plan.kf/2;save(`燈光畫_壓克力片_${acP.length}片.svg`,sB(cutSvg(acP.map(r=>off(box(r.x+1+k,r.y+1+k,r.rot?r.p.h:r.p.w,r.rot?r.p.w:r.p.h),k)),+$('aL').value,+$('aW').value)),$('tsaved'))};
+/* 完成預覽：正面、上面、右面三個平面，卡榫照實際零件畫 */
+function iso(q,P){
+  const cv=$('iso'),x=cv.getContext('2d'),W=cv.width,H=cv.height,C=WOOD[S.wood],T=q.T,dc=q.deco?T:0,ov=q.deco?q.ov:0,D=P.D,ti=q.feet?q.ti:0,si=Math.sin(ti),co=Math.cos(ti);
+  /* 正投影：從右前方 26 度、上方 20 度看過去 */
+  const sy=Math.sin(.454),cy=Math.cos(.454),sp=Math.sin(.349),cp=Math.cos(.349),raw=(a,h,z)=>[a*cy+z*sy,-(h*cp+(z*cy-a*sy)*sp)],tl=(a,b,z)=>{const h=P.fh-b;return raw(a,h*co-z*si,z*co+h*si)},fr=([u,v],a)=>raw(a,v-P.org[1],u-P.org[0]);
+  const bb=[];for(const a of[-ov,P.fw+ov])for(const b of[-ov,P.fh+ov])for(const z of[-dc,D])bb.push(tl(a,b,z));if(q.feet)for(const a of[0,P.fw])P.FT.forEach(c=>bb.push(fr(c,a)));
+  const bx=bb.map(a=>a[0]),by=bb.map(a=>a[1]),x0=Math.min(...bx),x1=Math.max(...bx),y0=Math.min(...by),y1=Math.max(...by),k=Math.min((W-470)/(x1-x0),(H-110)/(y1-y0)),X0=(W-340)/2-(x0+x1)/2*k,Y0=H/2-(y0+y1)/2*k,sc=a=>[X0+a[0]*k,Y0+a[1]*k];
+  const at=(a,b,z)=>sc(tl(a,b,z)),poly=(pts,f,s=C[2],w=1.6)=>{trace(x,pts);if(f){x.fillStyle=f;x.fill()}if(s){x.strokeStyle=s;x.lineWidth=w;x.stroke()}};
+  x.clearRect(0,0,W,H);
+  let g=x.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,H*.85);g.addColorStop(0,'rgba(255,196,120,.42)');g.addColorStop(1,'rgba(255,196,120,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const foot=(a,front)=>{const F=front?P.lip:P.FT,e=(c,b)=>sc(fr(c,b)),m=front?3:P.FT.length-1;poly(F.map(c=>e(c,a+T)),C[1]);
+    for(let i=m-1;i>=0;i--)if((F[i+1][0]-F[i][0])*sp+(F[i+1][1]-F[i][1])*cy*cp>1e-6)poly([e(F[i],a),e(F[i+1],a),e(F[i+1],a+T),e(F[i],a+T)],C[0])};
+  const fa=[P.fw*.2,P.fw*.8-T];if(q.feet)fa.forEach(a=>foot(a,0));
+  /* 上面與右面：先鋪面板卡榫的端面，再疊側板 */
+  poly([at(0,0,0),at(P.fw,0,0),at(P.fw,0,D),at(0,0,D)],C[1]);poly(P.long.o.map(([a,z])=>at(a,0,z)),C[0]);
+  poly([at(P.fw,0,0),at(P.fw,0,D),at(P.fw,P.fh,D),at(P.fw,P.fh,0)],C[2]);poly(P.short.o.map(([a,z])=>at(P.fw,a,z)),C[1]);
+  poly([at(0,0,0),at(P.fw,0,0),at(P.fw,P.fh,0),at(0,P.fh,0)],C[1]);poly(P.front.o.map(([a,b])=>at(a,b,0)),C[0]);
+  let z=0,off0=[0,0];
+  if(q.deco){z=-T;const o=d=>rr(-ov,-ov,P.fw+2*ov,P.fh+2*ov,Array(4).fill(Math.min(q.rad,P.fh/2)),0).map(([a,b])=>at(a,b,d));for(let i=0;i<=8;i++)poly(o(-T*i/8),i<8?C[2]:C[0],i<8?null:C[2])}
+  const wn=winShape(q.shape,P.wx,P.wy,q.ww,q.wh).map(([a,b])=>at(a,b,z));
+  x.save();trace(x,wn);x.clip();const o=at(P.wx,P.wy,z),ex=at(P.wx+1,P.wy,z),ey=at(P.wx,P.wy+1,z);x.transform(ex[0]-o[0],ex[1]-o[1],ey[0]-o[0],ey[1]-o[1],o[0],o[1]);
+  const w=q.ww,h=q.wh,s=Math.max(w/crop.width,h/crop.height),R=[(w-crop.width*s)/2,(h-crop.height*s)/2,crop.width*s,crop.height*s];x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(color,...R);x.globalCompositeOperation='multiply';x.drawImage(line,...R);x.restore();
+  poly(wn,null,C[2],3);
+  if(q.feet)fa.forEach(a=>foot(a,1));
+  /* 側面圖：左邊是正面 */
+  const hb=P.fh*co+D*si+40,wb=Math.max(P.fl,P.fh*si+D+40),kk=Math.min(300/wb,560/hb),gx=W-330,gy=H-150,sd=([u,v])=>[gx+u*kk,gy-v*kk],bo=(u,v)=>sd(q.feet?[P.org[0]+u*co+v*si,P.org[1]-u*si+v*co]:[24+u,v]);
+  if(q.deco)poly([bo(-T,-ov),bo(0,-ov),bo(0,P.fh+ov),bo(-T,P.fh+ov)],C[0]);
+  poly([bo(0,0),bo(D,0),bo(D,P.fh),bo(0,P.fh)],C[1]);poly([bo(T,T),bo(D-T,T),bo(D-T,P.fh-T),bo(T,P.fh-T)],'#ffd98a',null);
+  if(q.feet)poly(P.FT.map(sd),C[0]);
+  x.strokeStyle='#dccbe0';x.lineWidth=3;x.beginPath();x.moveTo(gx-20,gy+2);x.lineTo(gx+310,gy+2);x.stroke();
+  x.fillStyle='#fff';x.font='700 30px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';x.fillText(ti>0?`側面：後仰 ${Math.round(ti*180/Math.PI)} 度`:'側面：直立',gx-10,gy+52);
+}
+function cross(q,P){const s=[...(q.deco?[['裝飾面板',q.T,'#fff3df']]:[]),['前框',q.T,'#e6bd83'],['壓克力和畫',q.A+PAP,'#bfe3ea'],['墊條和燈',q.G,'#ffd98a'],['背板',q.T,'#c08d4f']],k=560/(P.D+(q.deco?q.T:0));let x=30;
+  $('cross').innerHTML=s.map(([n,w,c],i)=>{const a=x,b=w*k;x+=b;const hi=(i+s.length)%2===0;return`<rect x="${a}" y="38" width="${b}" height="74" fill="${c}" stroke="#fff"/><text x="${a+b/2}" y="${hi?28:134+(i<2&&s.length>4?18:0)}" font-size="14" text-anchor="middle" fill="#241627">${n} ${w.toFixed(1)} mm</text>`}).join('')}
+/* 尺寸、出線孔的快速選項 */
+const BS={a5:[190,128],a5p:[128,190],p7:[172,121],p6:[146,96],sq:[121,121],a4:[277,190]};
+$('bs').innerHTML='<option value="a5">A5 橫式（現在的盒子）</option><option value="a5p">A5 直式</option><option value="p7">7 吋</option><option value="p6">6 吋</option><option value="sq">正方形</option><option value="a4">A4（學生要印兩張）</option><option value="">自己填</option>';
+$('bs').onchange=()=>{const b=BS[$('bs').value];if(b){$('ww').value=b[0];$('wh').value=b[1]}};
+$('hp').onchange=()=>{const a=$('hp').value.split('x');if(a[1]){$('hw').value=a[0];$('hh').value=a[1]}};
+for(const i of['ww','wh'])$(i).addEventListener('input',()=>{$('bs').value=Object.keys(BS).find(k=>BS[k][0]===+$('ww').value&&BS[k][1]===+$('wh').value)||''});
+$('bd').onchange=()=>{const a=$('bd').value.split('x');if(a[1]){$('bL').value=a[0];$('bW').value=a[1]}};
+$('ids').addEventListener('input',()=>{const n=idList().length;if(n)$('nB').value=n});
+const syncBd=()=>{const k=$('bL').value+'x'+$('bW').value;$('bd').value=[...$('bd').options].some(o=>o.value===k)?k:''};
+for(const i of['bL','bW'])$(i).addEventListener('input',syncBd);
+for(const i of['hw','hh'])$(i).addEventListener('input',()=>$('hp').value='');
+$('big').onclick=()=>{calc();const q=plan.q,W=plan.W-2*plan.m-plan.kf,H=plan.H-2*plan.m-plan.kf,R=q.ww/q.wh;let best=0;
+  for(let h=Math.floor(Math.min(277,R>=1?Math.min(190,277/R):Math.min(277,190/R)));h>=40&&!best;h-=2){const w=Math.round(h*R);if(w<50)break;const p=parts({...q,ww:w,wh:h});p.q={...q,ww:w,wh:h};if(pack(boxList(p,1,plan.g),W,H,plan.g,60))best=[w,h]}
+  if(best){$('ww').value=best[0];$('wh').value=best[1];$('bs').value='';$('nB').value=1;calc()}
+  else{$('tw').hidden=false;$('tw').textContent='這塊板子太小，做不出一個盒子。'}};
+let tm=0;$('tf').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(calc,250)});
+try{const o=JSON.parse(localStorage.getItem('lpw-t')||'{}');for(const k in o)if($(k)){if(typeof o[k]==='boolean')$(k).checked=o[k];else if(o[k]!==''||k==='tx')$(k).value=o[k]}}catch(e){}
+syncBd();
+
+/* 分頁 */
+function who(t){$('student').hidden=t;$('teacher').hidden=!t;$('tabS').setAttribute('aria-selected',!t);$('tabT').setAttribute('aria-selected',t);if(t&&line.width>10)calc()}
+$('tabS').onclick=()=>who(false);$('tabT').onclick=()=>who(true);
+const route=()=>{const m=location.hash.match(/^#s-(\d+)-(\d+)-(rect|round|arch|pill|oval)$/);if(m){const w=Math.min(277,Math.max(40,+m[1])),h=Math.min(277,Math.max(40,+m[2]));S.shape=m[3];custom(Math.max(w,h),Math.min(w,h));S.size='cu';S.o=h>w?'port':'land';press('[data-o]',b=>b.dataset.o===S.o);sizeOpts();$('foldRow').hidden=!!SIZES.cu.two;if(src)redo(16)}who(location.hash==='#box')};addEventListener('hashchange',route);
+
+src=sample();route();labels();doCrop();doLine();doStrokes();doColor();doTint();setView('light');if(!$('teacher').hidden)calc();
+window.LPW={S,tbox,parts,outl,bridge,off,pages,measure,calc,contours,testSvg,place,get plan(){return plan},get src(){return src},step};
+}
+</script>
+</body>
+</html>
