@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>學思創客</title>
 <meta name="author" content="何政學">
-<meta name="description" content="學思創客：何政學老師的創客作品與教學工具。燈光畫工作台、平衡科學玩具世界、太空梭雷切模型、Maker 檔案檢視器。">
+<meta name="description" content="學思創客：何政學老師的創客作品與教學工具。平衡科學玩具世界、太空梭雷切模型、燈光畫工作台、動畫機工作台、Maker 檔案檢視器、足球無人機燈框工具箱。">
 <!-- © 2026 新北市立中正國中何政學教師｜授權：CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hant -->
-<!-- 這是 xuesimaker 最外層的品牌頁；檢視器在 viewer/ 資料夾裡，上傳時別互相蓋掉 -->
+<!-- 這是 xuesimaker 最外層的品牌頁，創客類作品都列在這裡；個人首頁只有一張「學思創客」卡片連過來。
+     新增作品：複製下面一整段 <a class="card">…</a> 再改文字和網址。各工具在自己的資料夾裡，上傳時別互相蓋掉 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -18,19 +19,24 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.75;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:960px;margin:0 auto;padding-block:56px 32px}
+.wrap{max-width:960px;margin:0 auto;padding-block:28px 32px}
 a{color:inherit}
 a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 .label{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
 h1{font-family:var(--f-name);font-weight:900;font-size:clamp(40px,8vw,64px);line-height:1.1;margin:6px 0 4px;letter-spacing:.08em}
 .en{font-family:var(--f-mono);font-size:13px;letter-spacing:.3em;color:var(--mute)}
-.lead{max-width:560px;color:var(--mute);margin:20px 0 32px}
+.lead{max-width:560px;color:var(--mute);margin:20px 0 0}
 .works{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px}
 .card{display:flex;flex-direction:column;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;text-decoration:none;transition:border-color .15s,transform .15s}
 .card:hover{border-color:var(--accent);transform:translateY(-2px)}
 .card.feature{grid-column:1/-1}
 .tag{align-self:flex-start;font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--mute)}
-.card h2{margin:0;font-size:19px}
+.nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-bottom:36px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border:1px solid var(--ink);border-radius:999px;text-decoration:none;font-size:15px;font-weight:500}
+.btn:hover{border-color:var(--accent)}.btn.pri{background:var(--ink);color:var(--bg)}
+.sec{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:36px 0 14px;font-size:18px;font-weight:700}.sec small{font-weight:400;font-size:14px;color:var(--mute)}
+.card h3{margin:0;font-size:19px}
+.end{margin-top:40px}
 .card p{margin:0;color:var(--mute);font-size:15px;line-height:1.65}
 .card .go{margin-top:auto;padding-top:6px;font-family:var(--f-mono);font-size:13px}
 footer{margin-top:48px;border-top:1px solid var(--line);padding-top:20px;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 16px}
@@ -40,36 +46,59 @@ footer a{text-underline-offset:3px}
 </head>
 <body>
 <div class="wrap">
-  <div class="label"><a href="/" style="text-decoration:none">← 何政學</a></div>
+  <nav class="nav" aria-label="網站導覽">
+    <a class="btn" href="/">← 何政學個人首頁</a>
+    <a class="btn" href="https://sites.google.com/view/xuemmaker/" target="_blank" rel="noopener">課程介紹網站</a>
+  </nav>
   <h1>學思創客</h1>
   <div class="en">XUESI MAKER</div>
   <p class="lead">把課堂上遇到的問題，做成學生打開就能用的工具；把科技原理，做成能動手組起來的作品。</p>
+
+  <h2 class="sec">課程作品 <small>切下來就能組、能玩、能教</small></h2>
   <div class="works">
-    <a class="card feature" href="light-painting/">
-      <span class="tag">課程</span>
-      <h2>燈光畫工作台</h2>
-      <p>關燈是線稿，開燈才出現彩色和隱藏的文字。放入圖片就能調整兩層、預覽開關燈，下載 A5 對折列印檔；老師還能依木板的長、寬、厚產生盒子雷切檔。</p>
-      <span class="go">開啟 →</span>
-    </a>
     <a class="card" href="/balance-toys/">
       <span class="tag">課程</span>
-      <h2>平衡科學玩具世界</h2>
-      <p>老鷹、鵜鶘、國際太空站三件雷切平衡玩具：3D 組裝圖、重心模擬、AR 平衡挑戰，附雷切檔。國小到國中都能做。</p>
+      <h3>平衡科學玩具世界</h3>
+      <p>老鷹、鵜鶘、國際太空站三件雷切平衡玩具：3D 組裝圖、重心模擬、AR 平衡挑戰，附雷切檔與紙板原型。國小到國中都能做。</p>
       <span class="go">開啟 →</span>
     </a>
     <a class="card" href="/shuttle/">
       <span class="tag">課程</span>
-      <h2>太空梭雷切模型</h2>
+      <h3>太空梭雷切模型</h3>
       <p>3D 分步組裝、插銷分離練習、發射模擬，可下載教具版與學生版雷切檔（3 mm 板）。</p>
       <span class="go">開啟 →</span>
     </a>
-    <a class="card feature" href="viewer/">
-      <span class="tag">工具</span>
-      <h2>Maker 檔案檢視器</h2>
-      <p>3D 列印（STL、3MF）和雷切（SVG、DXF）一頁切換：尺寸、重量、自動排盤、切割時間、閉合檢查，匯出上機檔。檔案只在自己的瀏覽器裡讀，不會上傳。</p>
+    <a class="card" href="light-painting/">
+      <span class="tag">課程</span>
+      <h3>燈光畫工作台</h3>
+      <p>關燈是線稿，開燈才出現彩色和隱藏的文字。放入圖片就能調整兩層、預覽開關燈，下載 A5 對折列印檔；老師還能依木板的長、寬、厚產生盒子雷切檔。</p>
+      <span class="go">開啟 →</span>
+    </a>
+    <a class="card" href="flipbook/">
+      <span class="tag">課程</span>
+      <h3>動畫機工作台</h3>
+      <p>放入影片、連續圖片或 AI 格子圖，先在手搖動畫機上預覽，再下載 A4 圖卡：自動切上下半、加白邊和編號。還能認識 DPI，老師可以設定機型。</p>
       <span class="go">開啟 →</span>
     </a>
   </div>
+
+  <h2 class="sec">創客工具 <small>打開瀏覽器就能用</small></h2>
+  <div class="works">
+    <a class="card" href="viewer/">
+      <span class="tag">工具</span>
+      <h3>Maker 檔案檢視器</h3>
+      <p>3D 列印（STL、3MF）和雷切（SVG、DXF）一頁切換：尺寸、重量、自動排盤、切割時間、閉合檢查，匯出上機檔。檔案只在自己的瀏覽器裡讀，不會上傳。</p>
+      <span class="go">開啟 →</span>
+    </a>
+    <a class="card" href="/drone-ledframe/">
+      <span class="tag">工具</span>
+      <h3>足球無人機燈框工具箱</h3>
+      <p>設計尾燈燈框、檢查模型、下載就能 3D 列印；還有燈條焊點實驗室和大家的作品牆。電腦和手機都能用。</p>
+      <span class="go">開啟 →</span>
+    </a>
+  </div>
+
+  <p class="end"><a class="btn pri" href="/">← 回何政學個人首頁，看其他作品</a></p>
   <footer>
     <span>網站作者：新北市立中正國中何政學教師</span>
     <span>授權：<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hant" target="_blank" rel="noopener license">CC BY-NC-SA 4.0</a></span>
